@@ -1,0 +1,918 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#f6f7f5">
+<title>골프 연습기록장</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="icon" type="image/png" href="icon-192.png">
+<link rel="apple-touch-icon" href="apple-touch-icon.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="골프기록">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<style>
+:root{--bg:#f6f7f5;--card:#fff;--ink:#1d2320;--sub:#6b736e;--line:#e3e6e2;--accent:#2e7d32;--field:#2e7d32;--screen:#1e6fd9;--practice:#f2cf5b;--danger:#c62828;--soft:#eef3ee}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg)}
+body{font-family:-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Pretendard","Noto Sans KR","Malgun Gothic",sans-serif;color:var(--ink);font-size:15px;-webkit-tap-highlight-color:transparent;line-height:1.45}
+button,input,select,textarea{font:inherit;color:inherit}
+#app{max-width:560px;margin:0 auto;min-height:100vh;padding-bottom:96px}
+header.top{position:sticky;top:0;background:var(--bg);z-index:5;display:flex;align-items:center;gap:6px;padding:calc(14px + env(safe-area-inset-top)) 16px 10px}
+header.top h1{font-size:19px;margin:0;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.back{border:0;background:none;font-size:28px;line-height:1;padding:0 8px 2px 0;cursor:pointer}
+.card{background:var(--card);border-radius:14px;padding:14px;margin:0 12px 12px;box-shadow:0 1px 2px rgba(0,0,0,.05)}
+.card.warn{background:#fff4e5;color:#7a4b00}
+.card.empty{color:var(--sub);text-align:center;padding:24px 14px}
+.card.note{background:var(--soft);color:#33483a;font-size:13.5px}
+h2.sec{font-size:15px;margin:18px 16px 8px;color:var(--sub);font-weight:600}
+.lbl{font-size:13px;color:var(--sub);margin:10px 0 6px;font-weight:600}
+.lbl:first-child{margin-top:0}
+.lbl small,small{font-weight:400;color:var(--sub)}
+.fld{margin-bottom:12px}.fld:last-child{margin-bottom:0}
+input:not([type=checkbox]):not([type=radio]),select,textarea{width:100%;border:1px solid var(--line);border-radius:10px;padding:10px 12px;background:#fff;font-size:16px;outline:none}
+input:focus,select:focus,textarea:focus{border-color:var(--accent)}
+textarea{resize:vertical}
+.row2{display:flex;gap:10px}.row2>*{flex:1;min-width:0}
+.hint{font-size:12.5px;color:var(--sub);margin-top:4px}
+.hint.warn{color:#b26a00}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{display:inline-flex;align-items:center;border:1px solid var(--line);background:#fff;border-radius:999px;padding:7px 12px;font-size:14px;cursor:pointer;user-select:none}
+.chip input{position:absolute;opacity:0;pointer-events:none;width:0;height:0}
+.chip:has(input:checked),.chip.on{background:var(--accent);border-color:var(--accent);color:#fff}
+.chip.add{border-style:dashed;color:var(--accent)}
+.chip.sm{padding:5px 10px;font-size:13px}
+.noteRow,.prow{margin-top:10px}
+.noteRow .nl{display:flex;align-items:center;gap:6px;margin-bottom:4px}
+.prow{display:flex;align-items:center;gap:10px}.prow span{flex:1}.prow input{width:110px!important;flex:none}
+.badge{font-size:11.5px;padding:2px 8px;border-radius:999px;background:#eee;color:var(--sub)}
+.badge.del{background:#fdecea;color:var(--danger)}
+.badge.live{background:#e3f0e4;color:var(--accent)}
+.btn{border:1px solid var(--line);background:#fff;border-radius:12px;padding:12px 16px;font-size:15px;font-weight:600;cursor:pointer}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:#fff}
+.btn.ghost{background:none;border-color:transparent}
+.btn.danger{color:var(--danger)}
+.btn.sm{padding:8px 12px;font-size:14px}
+.btn:disabled{opacity:.4}
+.savebar{display:flex;gap:8px;margin:4px 12px 16px}.savebar .btn{flex:1}
+.savebar.col{flex-direction:column}
+.navrow{display:flex;gap:8px;margin:0 12px 12px}.navrow .btn{flex:1}
+nav.tabs{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);z-index:9;padding-bottom:env(safe-area-inset-bottom)}
+nav.tabs .in{display:flex;max-width:560px;margin:0 auto}
+nav.tabs button{flex:1;border:0;background:none;padding:10px 0 12px;font-size:12.5px;color:var(--sub);cursor:pointer}
+nav.tabs button b{display:block;font-size:19px;line-height:1.2;font-weight:500}
+nav.tabs button.on{color:var(--accent);font-weight:700}
+.fab{position:fixed;right:max(16px,calc(50% - 264px));bottom:calc(80px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:29px;border:0;background:var(--accent);color:#fff;font-size:32px;line-height:1;box-shadow:0 4px 14px rgba(0,0,0,.22);z-index:10;cursor:pointer}
+.sheetbg{position:fixed;inset:0;background:rgba(0,0,0,.35);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+.sheet{background:#fff;width:100%;max-width:560px;border-radius:18px 18px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
+.sheetbg.center{align-items:center;z-index:40}
+.dlg{background:#fff;border-radius:16px;padding:18px;width:calc(100% - 40px);max-width:400px}
+.dlg p{margin:0;font-size:15.5px}
+.sheet h3{margin:0 0 12px;font-size:16px}
+.sheet .opt{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;background:var(--bg);border-radius:12px;padding:14px;margin-bottom:8px;font-size:15.5px;cursor:pointer}
+.sheet .opt small{display:block}
+.dot{width:12px;height:12px;border-radius:6px;flex:none;display:inline-block}
+.t-field{background:var(--field)}.t-screen{background:var(--screen)}.t-practice{background:var(--practice)}
+.cal .mh{display:flex;align-items:center;justify-content:space-between;margin-bottom:8px}
+.cal .mh b{font-size:16px}
+.cal .mh button{border:0;background:none;font-size:22px;padding:2px 12px;cursor:pointer}
+.cal .grid{display:grid;grid-template-columns:repeat(7,1fr);gap:4px}
+.cal .dow{text-align:center;font-size:12px;color:var(--sub);padding-bottom:2px}
+.cal .cell{aspect-ratio:1/1;border:0;border-radius:9px;background:none;font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center}
+.cal .cell.t-field{background:var(--field);color:#fff;font-weight:700}
+.cal .cell.t-screen{background:var(--screen);color:#fff;font-weight:700}
+.cal .cell.t-practice{background:var(--practice);color:#4a3b00;font-weight:700}
+.cal .cell.today{box-shadow:inset 0 0 0 2px var(--ink)}
+.cal .cell.empty{cursor:default}
+.legend{display:flex;gap:14px;font-size:12.5px;color:var(--sub);margin-top:10px;flex-wrap:wrap}
+.legend span{display:inline-flex;align-items:center;gap:5px}
+.list{padding:4px 0}
+.item{display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;text-align:left;padding:11px 14px;cursor:pointer;border-bottom:1px solid var(--line)}
+.item:last-child{border-bottom:0}
+.item .it{flex:1;min-width:0}
+.item .it b{display:block;font-weight:600;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .it small{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.item .dt{font-size:12.5px;color:var(--sub);flex:none}
+.item.dim{opacity:.5}
+.banner{display:block;width:calc(100% - 24px);margin:0 12px 12px;text-align:left;border:0;border-radius:14px;padding:14px;background:var(--accent);color:#fff;font-size:14.5px;cursor:pointer}
+.banner b{float:right}
+.notecard{border-bottom:1px solid var(--line);padding:12px 0}
+.notecard:last-child{border-bottom:0}
+.notecard .meta{font-size:12.5px;color:var(--sub);margin-bottom:4px}
+.notecard .txt{white-space:pre-wrap}
+.notecard .acts{display:flex;gap:8px;margin-top:10px}
+.notecard .acts .btn{flex:1;padding:9px 10px;font-size:14px}
+.linkbtn{border:0;background:none;color:var(--accent);font-size:13.5px;font-weight:600;padding:4px 0;cursor:pointer}
+.linkbtn.danger{color:var(--danger)}
+.stepper{display:flex;align-items:center;justify-content:center;gap:18px;margin:4px 0 8px}
+.stepper button{width:52px;height:52px;border-radius:26px;border:1px solid var(--line);background:#fff;font-size:26px;cursor:pointer}
+.stepper .val{min-width:64px;text-align:center;font-size:30px;font-weight:700;border:0;background:none;cursor:pointer}
+.stepper.big .val{font-size:44px}
+.stepper.big button{width:60px;height:60px;border-radius:30px;font-size:30px}
+.livebar{display:flex;justify-content:space-between;align-items:center;gap:10px;background:var(--soft)}
+.livebar b{font-size:17px}
+.livebar .sub{font-size:12.5px;color:var(--sub)}
+.holegrid{display:grid;grid-template-columns:repeat(9,1fr);gap:4px}
+.hg{border:1px solid var(--line);background:#fff;border-radius:8px;padding:4px 0;display:flex;flex-direction:column;align-items:center;cursor:pointer}
+.hg small{font-size:10.5px;color:var(--sub)}
+.hg b{font-size:15px}
+.hg.miss b{color:#bbb}
+.hg.cur{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.shot{display:flex;align-items:center;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}
+.x{border:0;background:none;font-size:18px;color:var(--sub);cursor:pointer}
+.shotadd{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
+.shotadd select{padding:8px;font-size:14px}
+details summary{cursor:pointer;font-weight:600;font-size:14px;padding:2px 0}
+table.holes{width:100%;border-collapse:collapse;font-size:12.5px;margin:8px 0;text-align:center;table-layout:fixed}
+table.holes th,table.holes td{border:1px solid var(--line);padding:4px 0}
+table.holes th{background:var(--bg);font-weight:600;width:38px}
+table.holes td.miss{color:#bbb}
+.big{font-size:26px;font-weight:700}
+.tiles{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;text-align:center}
+.tiles div{background:var(--bg);border-radius:10px;padding:8px 2px}
+.tiles b{display:block;font-size:18px}
+.tiles small{font-size:11.5px}
+.seg{display:flex;background:var(--bg);border-radius:10px;padding:3px;gap:2px;margin-bottom:8px}
+.seg button{flex:1;border:0;background:none;border-radius:8px;padding:7px 0;font-size:13.5px;cursor:pointer}
+.seg button.on{background:#fff;font-weight:700;box-shadow:0 1px 2px rgba(0,0,0,.1)}
+.mrow{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:13px}
+.mrow .ml{width:46px;color:var(--sub)}
+.mrow .bar{flex:1;display:flex;height:16px;border-radius:4px;overflow:hidden;background:var(--bg)}
+.mrow .n{width:28px;text-align:right}
+.mrow .bar i{display:block;height:100%}
+svg text{font-family:inherit}
+.mitem{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
+.mitem:last-child{border-bottom:0}
+.mitem .nm{flex:1;cursor:pointer}
+.mitem .nm small{display:block}
+.mitem.off .nm{opacity:.45}
+.ord{border:1px solid var(--line);background:#fff;border-radius:8px;width:32px;height:32px;cursor:pointer}
+#toast{position:fixed;left:50%;bottom:150px;transform:translateX(-50%);background:rgba(30,35,32,.92);color:#fff;padding:10px 16px;border-radius:999px;font-size:14px;z-index:50;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90%;text-align:center}
+#toast.show{opacity:1}
+[hidden]{display:none!important}
+</style>
+</head>
+<body>
+<div id="app"></div>
+<div id="toast"></div>
+<script>
+'use strict';
+/* ===== 기본 상수 ===== */
+const APP_VERSION = '1.1.0';
+const SCHEMA = 1;
+const KEY = 'golfLog.db.v1', LIVE_KEY = 'golfLog.live.v1';
+const PLACE_TYPES = {practice:'연습장', screen:'스크린', golf:'골프장'};
+const CLUB_TYPES = ['드라이버','우드','유틸','아이언','웨지','퍼터'];
+const TEE_BOXES = ['블랙','블루','화이트','레드','골드'];
+const WEATHER = ['맑음','흐림','비','바람','눈'];
+const TEE_RESULTS = ['페어웨이','러프','벙커','해저드','OB'];
+const SHAPES = ['스트레이트','드로우','페이드','훅','슬라이스','탑볼','뒤땅','생크'];
+const SHOT_RESULTS = ['페어웨이','러프','벙커','해저드','OB','그린','기타'];
+const RELATIONS = ['가족','회사','친구','기타'];
+const TYPE_LABEL = {practice:'연습', screen:'스크린', field:'라운딩'};
+const RANK = {field:3, screen:2, practice:1};
+const GAME_COLORS = ['#1e6fd9','#e07b00','#7b3fbf','#00838f','#c62828','#5d4037','#2e7d32'];
+
+/* ===== 유틸 ===== */
+const $ = s => document.querySelector(s);
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let uidN = 0;
+const uid = () => Date.now().toString(36) + (uidN++).toString(36) + Math.random().toString(36).slice(2, 6);
+const pad = n => String(n).padStart(2, '0');
+const todayStr = () => { const d = new Date(); return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`; };
+const nowLocal = () => { const d = new Date(); return `${todayStr()}T${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+const num = v => { if (v == null || v === '') return null; const n = Number(v); return isNaN(n) ? null : n; };
+const arr = v => v == null ? [] : Array.isArray(v) ? v : [v];
+const byId = (list, id) => list.find(x => x.id === id);
+const activeSorted = list => list.filter(x => x.active !== false).sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+const allSorted = list => [...list].sort((a, b) => (a.order ?? 0) - (b.order ?? 0));
+const fmtPar = n => n === 0 ? 'E' : n > 0 ? '+' + n : String(n);
+const fmtWon = n => (n || 0).toLocaleString('ko-KR') + '원';
+const md = d => d ? `${Number(d.slice(5,7))}/${Number(d.slice(8,10))}` : '';
+function toast(msg){ const t = $('#toast'); t.textContent = msg; t.classList.add('show'); clearTimeout(toast.t); toast.t = setTimeout(() => t.classList.remove('show'), 2200); }
+
+/* ===== 확인·입력 창 (브라우저 기본 창 대신) ===== */
+function modal(msg, withInput){
+  return new Promise(res => {
+    $('#modal')?.remove();
+    const bg = document.createElement('div'); bg.className = 'sheetbg center'; bg.id = 'modal';
+    bg.innerHTML = `<div class="dlg" role="dialog" aria-modal="true"><p>${esc(msg).replace(/\n/g, '<br>')}</p>${withInput ? '<input id="dlgIn" autocomplete="off">' : ''}<div class="savebar" style="margin:14px 0 0"><button type="button" class="btn" id="dlgNo">취소</button><button type="button" class="btn primary" id="dlgYes">확인</button></div></div>`;
+    document.body.appendChild(bg);
+    const inp = bg.querySelector('#dlgIn');
+    const done = v => { bg.remove(); res(v); };
+    bg.querySelector('#dlgNo').onclick = () => done(withInput ? null : false);
+    bg.querySelector('#dlgYes').onclick = () => done(withInput ? inp.value : true);
+    if (inp){ inp.style.marginTop = '12px'; inp.focus(); inp.onkeydown = e => { if (e.key === 'Enter') done(inp.value); }; }
+  });
+}
+const ask = m => modal(m, false);
+const askText = m => modal(m, true);
+
+/* ===== 저장소 ===== */
+let storageOK = true;
+function lsGet(k){ try { return localStorage.getItem(k); } catch(e){ storageOK = false; return null; } }
+function lsSet(k, v){ try { localStorage.setItem(k, v); return true; } catch(e){ storageOK = false; toast('저장 실패: 기기 저장소를 쓸 수 없어요'); return false; } }
+function lsDel(k){ try { localStorage.removeItem(k); } catch(e){} }
+
+function defaultDB(){
+  const clubs = [['드라이버','드라이버'],['3번 우드','우드'],['4번 유틸','유틸'],['5번 아이언','아이언'],['6번 아이언','아이언'],['7번 아이언','아이언'],['8번 아이언','아이언'],['9번 아이언','아이언'],['피칭 웨지','웨지'],['52도 웨지','웨지'],['56도 웨지','웨지'],['퍼터','퍼터']]
+    .map((c, i) => ({id: uid(), name: c[0], type: c[1], brand: '', loft: '', order: i, active: true}));
+  const gameTypes = ['골프존','카카오','SG골프','기타'].map((n, i) => ({id: uid(), name: n, order: i, active: true}));
+  return {schema: SCHEMA, clubs, gameTypes, places: [], players: [], practices: [], screens: [], fields: [], teeHistory: [], lastBackupAt: null};
+}
+function migrate(d){
+  const def = defaultDB();
+  for (const k in def) if (d[k] === undefined) d[k] = def[k];
+  /* 향후 스키마 변경 시 여기서 단계별 변환 */
+  d.schema = SCHEMA;
+  return d;
+}
+let db = (() => { const raw = lsGet(KEY); if (!raw) return defaultDB(); try { return migrate(JSON.parse(raw)); } catch(e){ return defaultDB(); } })();
+function save(){ lsSet(KEY, JSON.stringify(db)); }
+let live = (() => { const r = lsGet(LIVE_KEY); try { return r ? JSON.parse(r) : null; } catch(e){ return null; } })();
+function saveLive(){ if (live) lsSet(LIVE_KEY, JSON.stringify(live)); else lsDel(LIVE_KEY); }
+if (!lsGet(KEY)) save();
+
+/* ===== 조회 도우미 ===== */
+const placeName = id => byId(db.places, id)?.name || '(장소 미지정)';
+const clubName = id => byId(db.clubs, id)?.name || '(클럽)';
+const gameName = id => byId(db.gameTypes, id)?.name || '';
+const playerName = id => byId(db.players, id)?.name || '';
+function upsert(list, rec){ const i = list.findIndex(x => x.id === rec.id); if (i >= 0) list[i] = rec; else list.push(rec); }
+function recDate(type, r){ return type === 'practice' ? r.date : type === 'screen' ? r.startedAt : r.teeOffAt; }
+function lastUsedPlace(kind){
+  const list = kind === 'practice' ? db.practices : kind === 'screen' ? db.screens : db.fields;
+  const s = [...list].sort((a, b) => recDate(kind, b).localeCompare(recDate(kind, a)))[0];
+  return s?.placeId || null;
+}
+function lastFieldTee(){ const s = [...db.fields].filter(f => f.driverTee != null).sort((a, b) => b.teeOffAt.localeCompare(a.teeOffAt))[0]; return s?.driverTee ?? null; }
+function holeLabel(r){ return r.holeMode === '9' ? '9홀' : r.holeMode === 'partial' ? `중도 종료${r.holesPlayed ? `(${r.holesPlayed}홀)` : ''}` : '18홀'; }
+function toPar(r){
+  if (r.myStrokes == null) return null;
+  if (r.holeData && r.holeData.length){
+    const rec = r.holeData.filter(h => h.strokes != null);
+    if (!rec.length || !rec.every(h => h.par != null)) return null;
+    return rec.reduce((a, h) => a + h.strokes - h.par, 0);
+  }
+  if (r.holeMode === 'partial') return null;
+  const par = r.coursePar || (r.holeMode === '9' ? 36 : 72);
+  return r.myStrokes - par;
+}
+function scoreText(r){ if (r.myStrokes == null) return '점수 없음'; const tp = toPar(r); return `${r.myStrokes}타${tp != null ? ` (${fmtPar(tp)})` : ''}`; }
+function missingHoles(r){ return r.holeData ? r.holeData.filter(h => h.strokes == null).length : 0; }
+function recomputeField(f){
+  if (!f.holeData || !f.holeData.length) return;
+  const rec = f.holeData.filter(h => h.strokes != null);
+  f.myStrokes = rec.length ? rec.reduce((a, h) => a + h.strokes, 0) : null;
+  if (f.holeMode === 'partial') f.holesPlayed = f.holeData.length;
+}
+function latestNote(clubId, excludeId){
+  const ps = db.practices.filter(p => p.id !== excludeId).sort((a, b) => b.date.localeCompare(a.date));
+  for (const p of ps){ const n = (p.notes || []).find(n => n.clubId === clubId && n.note && !n.hidden); if (n) return {date: p.date, note: n.note}; }
+  return null;
+}
+function allRecords(){
+  const out = [];
+  db.practices.forEach(p => out.push({type:'practice', id:p.id, dt:p.date, title:`연습 · ${placeName(p.placeId)}`, sub:(p.notes || []).map(n => clubName(n.clubId)).join(', ') || (p.memo || '메모 없음')}));
+  db.screens.forEach(s => out.push({type:'screen', id:s.id, dt:s.startedAt, title:`스크린 · ${placeName(s.placeId)}`, sub:[gameName(s.gameTypeId), holeLabel(s), scoreText(s)].filter(Boolean).join(' · ')}));
+  db.fields.forEach(f => { const m = missingHoles(f); out.push({type:'field', id:f.id, dt:f.teeOffAt, title:`라운딩 · ${placeName(f.placeId)}`, sub:[holeLabel(f), scoreText(f), m ? `미기록 ${m}홀` : ''].filter(Boolean).join(' · ')}); });
+  return out.sort((a, b) => b.dt.localeCompare(a.dt));
+}
+function dayMap(){
+  const m = {};
+  allRecords().forEach(r => { const d = r.dt.slice(0, 10); if (!m[d] || RANK[r.type] > RANK[m[d]]) m[d] = r.type; });
+  return m;
+}
+async function maybeUpdatePlaceTee(placeId, tee){
+  const pl = byId(db.places, placeId);
+  if (!pl || pl.type === 'golf' || tee == null) return;
+  if (pl.tee != null && Number(pl.tee) === Number(tee)) return;
+  const msg = pl.tee == null ? `${pl.name}의 기본 드라이버 티 높이를 ${tee}cm로 등록할까요?` : `${pl.name}의 기본 티 높이(${pl.tee}cm)도 ${tee}cm로 바꿀까요?\n취소하면 오늘 기록에만 저장돼요.`;
+  if (await ask(msg)){ pl.tee = Number(tee); db.teeHistory.push({placeId, at: nowLocal(), tee: Number(tee)}); }
+}
+
+/* ===== 화면 이동 ===== */
+let stack = [{v:'home'}];
+const cur = () => stack[stack.length - 1];
+function go(v, p = {}){ stack.push({v, ...p}); render(); window.scrollTo(0, 0); }
+function back(){ if (stack.length > 1) stack.pop(); render(); window.scrollTo(0, 0); }
+function setTab(t){ stack = [{v:t}]; render(); window.scrollTo(0, 0); }
+const VIEWS = {}, ACTIONS = {}, CHANGES = {};
+
+function render(){
+  const s = cur();
+  const isTab = stack.length === 1;
+  let html = (VIEWS[s.v] || VIEWS.home)(s);
+  if (isTab){
+    html += `<nav class="tabs"><div class="in">${[['home','홈','◷'],['clubs','클럽별','⛳'],['stats','통계','📈'],['settings','설정','⚙']].map(([k, l, i]) => `<button class="${s.v === k ? 'on' : ''}" data-a="tab" data-v="${k}"><b>${i}</b>${l}</button>`).join('')}</div></nav>`;
+    if (s.v !== 'settings') html += `<button class="fab" data-a="fab" aria-label="기록 추가">+</button>`;
+  }
+  $('#app').innerHTML = html;
+}
+
+/* ===== 공통 조각 ===== */
+function hdr(title, right = ''){ return `<header class="top">${stack.length > 1 ? '<button class="back" data-a="back" aria-label="뒤로">‹</button>' : ''}<h1>${esc(title)}</h1>${right}</header>`; }
+const field = (label, inner) => `<div class="fld"><div class="lbl">${label}</div>${inner}</div>`;
+function chip(name, value, label, checked, group = '', type = 'checkbox'){
+  return `<label class="chip"><input type="${type}" name="${name}" value="${esc(value)}" ${checked ? 'checked' : ''} data-change="chip" data-group="${group}"><span>${esc(label)}</span></label>`;
+}
+function radios(name, opts, sel, changeKey = ''){
+  return `<div class="chips">${opts.map(([v, l]) => `<label class="chip"><input type="radio" name="${name}" value="${esc(v)}" ${String(sel) === String(v) ? 'checked' : ''} ${changeKey ? `data-change="${changeKey}"` : ''}><span>${esc(l)}</span></label>`).join('')}</div>`;
+}
+function datalist(id, values){ return `<datalist id="${id}">${[...new Set(values.filter(Boolean))].map(v => `<option value="${esc(v)}">`).join('')}</datalist>`; }
+function placeSelect(type, sel){
+  const list = activeSorted(db.places.filter(p => p.type === type));
+  const selP = byId(db.places, sel);
+  if (selP && selP.active === false) list.push(selP);
+  const valid = list.some(p => p.id === sel);
+  return `<select name="placeId" data-change="place" data-type="${type}" data-prev="${valid ? esc(sel) : ''}">
+    <option value="" ${valid ? '' : 'selected'} disabled>${PLACE_TYPES[type]} 선택</option>
+    ${list.map(p => `<option value="${p.id}" ${p.id === sel ? 'selected' : ''}>${esc(p.name)}</option>`).join('')}
+    <option value="__new">+ 새 ${PLACE_TYPES[type]} 추가</option></select>`;
+}
+function gameSelect(sel){
+  const list = activeSorted(db.gameTypes); const g = byId(db.gameTypes, sel); if (g && g.active === false) list.push(g);
+  return `<select name="gameTypeId" data-change="gameType" data-prev="${esc(sel || '')}">${list.map(g => `<option value="${g.id}" ${g.id === sel ? 'selected' : ''}>${esc(g.name)}</option>`).join('')}<option value="__new">+ 종류 추가</option></select>`;
+}
+function teeField(tee, pl, hintText){
+  const hint = hintText != null ? hintText : (pl && pl.tee != null ? `이 장소 등록값 ${pl.tee}cm` : '');
+  return field('드라이버 티 높이 <small>(cm, 선택)</small>', `<input type="number" name="tee" step="0.1" min="0" inputmode="decimal" value="${tee ?? ''}" placeholder="예: 4.5"><div class="hint" id="teeHint">${esc(hint)}</div>`);
+}
+function holeModeRadios(hm, played){
+  return radios('holeMode', [['18','18홀'],['9','9홀'],['partial','중도 종료']], hm, 'holeMode') +
+    `<div id="playedRow" class="fld" style="margin-top:8px" ${hm === 'partial' ? '' : 'hidden'}><input type="number" name="holesPlayed" min="1" max="17" inputmode="numeric" value="${played ?? ''}" placeholder="몇 홀까지 쳤나요?"></div>`;
+}
+function pscoreRow(p, sel){ return `<div class="prow" id="pscore_${p.id}" ${sel ? '' : 'hidden'}><span>${esc(p.name)}</span><input type="number" name="pscore_${p.id}" inputmode="numeric" placeholder="점수(선택)" value="${sel?.strokes ?? ''}"></div>`; }
+function playersBlock(sel, withScore = true){
+  const selBy = {}; sel.forEach(p => selBy[p.playerId] = p);
+  const ps = activeSorted(db.players).concat(db.players.filter(p => p.active === false && selBy[p.id]));
+  return `<div class="lbl">동반자 <small>(선택, 최대 3명${withScore ? ' · 점수 선택' : ''})</small></div>
+  <div class="chips" id="playerChips">${ps.map(p => chip('player', p.id, p.name, !!selBy[p.id], withScore ? 'pscore' : '')).join('')}<button type="button" class="chip add" data-a="addPlayer" data-score="${withScore ? 1 : 0}">+ 추가</button></div>
+  ${withScore ? `<div id="pscores">${ps.map(p => pscoreRow(p, selBy[p.id])).join('')}</div>` : ''}`;
+}
+function readPlayers(o){ return arr(o.player).map(id => ({playerId: id, strokes: num(o['pscore_' + id])})); }
+function saveBar(action, del){ return `<div class="savebar"><button type="button" class="btn primary" data-a="${action}">저장</button>${del ? `<button type="button" class="btn ghost danger" data-a="delRec" data-type="${del.type}" data-id="${del.id}">삭제</button>` : ''}</div>`; }
+function formVals(form){ const fd = new FormData(form); const o = {}; for (const [k, v] of fd.entries()){ if (o[k] !== undefined){ if (!Array.isArray(o[k])) o[k] = [o[k]]; o[k].push(v); } else o[k] = v; } return o; }
+function recItem(r){ return `<button class="item" data-a="openRec" data-type="${r.type}" data-id="${r.id}"><span class="dot t-${r.type}"></span><span class="it"><b>${esc(r.title)}</b><small>${esc(r.sub)}</small></span><span class="dt">${md(r.dt)}</span></button>`; }
+
+/* ===== 홈 ===== */
+function calendarHTML(ym){
+  const [Y, M] = ym.split('-').map(Number);
+  const startDow = new Date(Y, M - 1, 1).getDay(), days = new Date(Y, M, 0).getDate();
+  const map = dayMap(), today = todayStr();
+  let cells = ['일','월','화','수','목','금','토'].map(d => `<div class="dow">${d}</div>`).join('');
+  for (let i = 0; i < startDow; i++) cells += '<div class="cell empty"></div>';
+  for (let d = 1; d <= days; d++){
+    const ds = `${Y}-${pad(M)}-${pad(d)}`, t = map[ds];
+    cells += `<button class="cell ${t ? 't-' + t : ''} ${ds === today ? 'today' : ''}" data-a="day" data-d="${ds}">${d}</button>`;
+  }
+  return `<div class="cal"><div class="mh"><button data-a="month" data-d="-1" aria-label="이전 달">‹</button><b>${Y}년 ${M}월</b><button data-a="month" data-d="1" aria-label="다음 달">›</button></div><div class="grid">${cells}</div>
+  <div class="legend"><span><i class="dot t-field"></i>라운딩</span><span><i class="dot t-screen"></i>스크린</span><span><i class="dot t-practice"></i>연습</span><span>겹치면 라운딩 &gt; 스크린 &gt; 연습</span></div></div>`;
+}
+VIEWS.home = s => {
+  if (!s.ym) s.ym = todayStr().slice(0, 7);
+  const banner = live ? `<button class="banner" data-a="go" data-v="live">진행 중인 라운딩 · ${esc(placeName(live.placeId))}<br>${live.holeData.filter(h => h.strokes != null).length}/${live.holeData.length}홀 기록됨 <b>이어하기 ›</b></button>` : '';
+  const warn = storageOK ? '' : `<div class="card warn">이 브라우저에서는 기기 저장소를 쓸 수 없어서, 새로고침하면 기록이 사라질 수 있어요.</div>`;
+  const rec = allRecords().slice(0, 6);
+  return hdr('골프 연습기록장') + warn + banner + `<div class="card">${calendarHTML(s.ym)}</div><h2 class="sec">최근 기록</h2>` +
+    (rec.length ? `<div class="card list">${rec.map(recItem).join('')}</div>` : `<div class="card empty">아직 기록이 없어요.<br>오른쪽 아래 + 버튼으로 첫 기록을 남겨 보세요.</div>`);
+};
+VIEWS.day = s => {
+  const rec = allRecords().filter(r => r.dt.slice(0, 10) === s.d);
+  const [y, m, d] = s.d.split('-').map(Number);
+  return hdr(`${y}년 ${m}월 ${d}일`) + (rec.length ? `<div class="card list">${rec.map(recItem).join('')}</div>` : `<div class="card empty">이날 기록이 없어요.</div>`) +
+    `<div class="savebar"><button class="btn" data-a="newOn" data-v="practiceForm" data-d="${s.d}">이날 연습 기록</button><button class="btn" data-a="newOn" data-v="screenForm" data-d="${s.d}">이날 스크린 기록</button></div>`;
+};
+
+/* ===== 연습 ===== */
+VIEWS.practiceForm = s => {
+  const p = s.id ? byId(db.practices, s.id) : null;
+  if (s.id && !p) return hdr('연습 기록') + '<div class="card empty">기록을 찾을 수 없어요.</div>';
+  const placeId = p ? p.placeId : lastUsedPlace('practice');
+  const pl = byId(db.places, placeId);
+  const tee = p ? p.driverTee : pl?.tee;
+  const noteBy = {}; (p?.notes || []).forEach(n => noteBy[n.clubId] = n);
+  const clubs = activeSorted(db.clubs).concat(db.clubs.filter(c => c.active === false && noteBy[c.id]));
+  const chips = clubs.map(c => chip('club', c.id, c.name, !!noteBy[c.id], 'clubnote')).join('');
+  const rows = clubs.map(c => {
+    const n = noteBy[c.id], hint = latestNote(c.id, p?.id);
+    return `<div class="noteRow" id="clubnote_${c.id}" ${n ? '' : 'hidden'}><div class="nl"><b>${esc(c.name)}</b>${n?.hidden ? '<span class="badge del">삭제 표시</span>' : ''}</div>
+      ${hint ? `<div class="hint" style="margin:0 0 4px">최근 느낌 (${esc(md(hint.date))}): ${esc(hint.note)}</div>` : ''}
+      <textarea name="note_${c.id}" rows="2" placeholder="느낌 (선택)">${esc(n?.note || '')}</textarea></div>`;
+  }).join('');
+  return hdr(p ? '연습 기록' : '연습 기록하기') + `<form id="f" onsubmit="return false">
+  <div class="card">
+    ${field('연습일자', `<input type="date" name="date" value="${esc(p?.date || s.d || todayStr())}">`)}
+    ${field('연습한 곳', placeSelect('practice', placeId))}
+    ${teeField(tee, pl)}
+  </div>
+  <div class="card"><div class="lbl">연습한 클럽 <small>(선택 · 느낌을 적으면 클럽별 화면에 모여요)</small></div><div class="chips">${chips}</div>${rows}</div>
+  <div class="card">${field('오늘 메모 <small>(선택)</small>', `<textarea name="memo" rows="3">${esc(p?.memo || '')}</textarea>`)}</div>
+  ${saveBar('savePractice', p ? {type:'practice', id:p.id} : null)}</form>`;
+};
+ACTIONS.savePractice = async () => {
+  const s = cur(), o = formVals($('#f'));
+  if (!o.date) return toast('연습일자를 입력해 주세요');
+  if (!o.placeId || o.placeId === '__new') return toast('연습한 곳을 선택해 주세요');
+  const old = s.id ? byId(db.practices, s.id) : null;
+  const oldBy = {}; (old?.notes || []).forEach(n => oldBy[n.clubId] = n);
+  const notes = arr(o.club).map(cid => ({clubId: cid, note: (o['note_' + cid] || '').trim(), hidden: oldBy[cid]?.hidden || false, hiddenAt: oldBy[cid]?.hiddenAt || null}));
+  const tee = num(o.tee);
+  await maybeUpdatePlaceTee(o.placeId, tee);
+  upsert(db.practices, {id: old?.id || uid(), date: o.date, placeId: o.placeId, driverTee: tee, notes, memo: (o.memo || '').trim(), createdAt: old?.createdAt || new Date().toISOString()});
+  save(); toast('저장했어요'); back();
+};
+
+/* ===== 스크린 ===== */
+VIEWS.screenForm = s => {
+  const r = s.id ? byId(db.screens, s.id) : null;
+  if (s.id && !r) return hdr('스크린 기록') + '<div class="card empty">기록을 찾을 수 없어요.</div>';
+  const placeId = r ? r.placeId : lastUsedPlace('screen');
+  const pl = byId(db.places, placeId);
+  const tee = r ? r.driverTee : pl?.tee;
+  const lastS = [...db.screens].sort((a, b) => b.startedAt.localeCompare(a.startedAt))[0];
+  const gt = r?.gameTypeId ?? lastS?.gameTypeId ?? activeSorted(db.gameTypes)[0]?.id;
+  const start = r?.startedAt || (s.d ? s.d + 'T19:00' : nowLocal());
+  return hdr(r ? '스크린 기록' : '스크린 기록하기') + `<form id="f" onsubmit="return false">
+  <div class="card">
+    ${field('스크린 장소', placeSelect('screen', placeId))}
+    ${field('시작 일시', `<input type="datetime-local" name="startedAt" value="${esc(start)}">`)}
+    ${field('게임 종류', gameSelect(gt))}
+    ${field('홀', holeModeRadios(r?.holeMode || '18', r?.holesPlayed))}
+    ${field('클럽 <small>(선택)</small>', radios('clubSource', [['own','내 채'],['rental','비치 클럽']], r?.clubSource))}
+  </div>
+  <div class="card">
+    ${field('내 점수 (타수)', `<input type="number" name="myStrokes" inputmode="numeric" value="${r?.myStrokes ?? ''}" placeholder="예: 88">`)}
+    ${field('코스 파 <small>(선택 · 비우면 18홀 72, 9홀 36)</small>', `<input type="number" name="coursePar" inputmode="numeric" value="${r?.coursePar ?? ''}">`)}
+    ${field('스크린 코스 <small>(선택)</small>', `<input name="course" list="courseList" value="${esc(r?.course || '')}" autocomplete="off">${datalist('courseList', db.screens.map(x => x.course))}`)}
+    ${teeField(tee, pl)}
+  </div>
+  <div class="card">${playersBlock(r?.players || [])}</div>
+  <div class="card">${field('느낌·메모 <small>(선택)</small>', `<textarea name="memo" rows="3">${esc(r?.memo || '')}</textarea>`)}</div>
+  ${saveBar('saveScreen', r ? {type:'screen', id:r.id} : null)}</form>`;
+};
+ACTIONS.saveScreen = async () => {
+  const s = cur(), o = formVals($('#f'));
+  if (!o.placeId || o.placeId === '__new') return toast('스크린 장소를 선택해 주세요');
+  if (!o.startedAt) return toast('시작 일시를 입력해 주세요');
+  if (!o.gameTypeId || o.gameTypeId === '__new') return toast('게임 종류를 선택해 주세요');
+  const my = num(o.myStrokes); if (my == null) return toast('내 점수(타수)를 입력해 주세요');
+  const hm = o.holeMode || '18';
+  if (readPlayers(o).length > 3) return toast('동반자는 최대 3명까지예요');
+  const old = s.id ? byId(db.screens, s.id) : null;
+  const tee = num(o.tee);
+  await maybeUpdatePlaceTee(o.placeId, tee);
+  upsert(db.screens, {id: old?.id || uid(), placeId: o.placeId, startedAt: o.startedAt, gameTypeId: o.gameTypeId, holeMode: hm, holesPlayed: hm === 'partial' ? num(o.holesPlayed) : null,
+    clubSource: o.clubSource || null, players: readPlayers(o), myStrokes: my, coursePar: num(o.coursePar), course: (o.course || '').trim(), driverTee: tee, memo: (o.memo || '').trim(), createdAt: old?.createdAt || new Date().toISOString()});
+  save(); toast('저장했어요'); back();
+};
+
+/* ===== 라운딩(결과 입력) ===== */
+function holeTable(r){
+  let html = '';
+  for (let k = 0; k < r.holeData.length; k += 9){
+    const hs = r.holeData.slice(k, k + 9);
+    html += `<table class="holes"><tr><th>홀</th>${hs.map(h => `<th>${h.no}</th>`).join('')}</tr><tr><th>파</th>${hs.map(h => `<td>${h.par ?? '-'}</td>`).join('')}</tr><tr><th>타수</th>${hs.map(h => `<td class="${h.strokes == null ? 'miss' : ''}">${h.strokes ?? '·'}</td>`).join('')}</tr><tr><th>퍼트</th>${hs.map(h => `<td>${h.putts ?? ''}</td>`).join('')}</tr></table>`;
+  }
+  return html;
+}
+VIEWS.fieldForm = s => {
+  const r = s.id ? byId(db.fields, s.id) : null;
+  if (s.id && !r) return hdr('라운딩 기록') + '<div class="card empty">기록을 찾을 수 없어요.</div>';
+  const placeId = r ? r.placeId : lastUsedPlace('field');
+  const hasHoles = !!(r?.holeData?.length);
+  const miss = hasHoles ? missingHoles(r) : 0;
+  const lastTee = lastFieldTee();
+  const tee = r ? r.driverTee : lastTee;
+  const fees = r?.fees || {};
+  const feeTotal = ['green','cart','caddie','etc'].reduce((a, k) => a + (fees[k] || 0), 0);
+  const courses = db.fields.flatMap(f => [f.courseFront, f.courseBack]);
+  const feeIn = (k, l) => field(l, `<input type="number" name="fee_${k}" inputmode="numeric" step="1000" value="${fees[k] ?? ''}" data-change="fee">`);
+  return hdr(r ? '라운딩 기록' : '라운딩 기록하기') + `<form id="f" onsubmit="return false">
+  <div class="card">
+    ${field('골프장', placeSelect('golf', placeId))}
+    ${field('티오프', `<input type="datetime-local" name="teeOffAt" value="${esc(r?.teeOffAt || (s.d ? s.d + 'T07:00' : nowLocal()))}">`)}
+    <div class="row2">${field('전반 코스 <small>(선택)</small>', `<input name="courseFront" list="cList" value="${esc(r?.courseFront || '')}" autocomplete="off">`)}${field('후반 코스 <small>(선택)</small>', `<input name="courseBack" list="cList" value="${esc(r?.courseBack || '')}" autocomplete="off">`)}</div>${datalist('cList', courses)}
+    ${hasHoles ? field('홀', `<div>${holeLabel(r)} <span class="badge live">실시간 기록</span></div>`) : field('홀', holeModeRadios(r?.holeMode || '18', r?.holesPlayed))}
+  </div>
+  <div class="card">
+    ${hasHoles ? `<div class="lbl">내 점수</div><div class="big">${scoreText(r)}</div>${miss ? `<div class="hint warn">미기록 ${miss}홀 — 다 채우기 전에는 18홀 완주 집계에서 빠져요</div>` : ''}${holeTable(r)}<button type="button" class="btn sm" data-a="editHoles">홀별 기록 수정</button>`
+      : field('내 점수 (타수)', `<input type="number" name="myStrokes" inputmode="numeric" value="${r?.myStrokes ?? ''}" placeholder="예: 95">`) + field('코스 파 <small>(선택 · 비우면 18홀 72, 9홀 36)</small>', `<input type="number" name="coursePar" inputmode="numeric" value="${r?.coursePar ?? ''}">`)}
+    <div style="height:10px"></div>
+    ${field('티박스 <small>(선택)</small>', radios('teeBox', TEE_BOXES.map(t => [t, t]), r?.teeBox))}
+    ${teeField(tee, null, !r && lastTee != null ? '직전 라운딩 값을 채워 뒀어요' : '')}
+  </div>
+  <div class="card">${playersBlock(r?.players || [])}</div>
+  <div class="card"><div class="lbl">비용 <small>(선택, 원)</small></div><div class="row2">${feeIn('green','그린피')}${feeIn('cart','카트비')}</div><div class="row2">${feeIn('caddie','캐디피')}${feeIn('etc','기타')}</div><div class="hint">합계 <b id="feeTotal">${fmtWon(feeTotal)}</b></div></div>
+  <div class="card">
+    ${field('날씨 <small>(선택)</small>', `<div class="chips">${WEATHER.map(w => chip('weather', w, w, (r?.weather || []).includes(w))).join('')}</div>`)}
+    ${field('기온 <small>(℃, 선택)</small>', `<input type="number" name="temp" inputmode="decimal" value="${r?.temp ?? ''}">`)}
+    <div class="row2">${field('캐디 <small>(선택)</small>', `<input name="caddie" value="${esc(r?.caddie || '')}">`)}${field('캐디 한줄 평', `<input name="caddieNote" value="${esc(r?.caddieNote || '')}">`)}</div>
+  </div>
+  <div class="card">${field('느낌·메모 <small>(선택)</small>', `<textarea name="memo" rows="3">${esc(r?.memo || '')}</textarea>`)}</div>
+  ${saveBar('saveField', r ? {type:'field', id:r.id} : null)}</form>`;
+};
+function saveField(stay){
+  const s = cur(), o = formVals($('#f'));
+  if (!o.placeId || o.placeId === '__new'){ toast('골프장을 선택해 주세요'); return false; }
+  const old = s.id ? byId(db.fields, s.id) : null;
+  const hasHoles = !!(old?.holeData?.length);
+  const my = num(o.myStrokes);
+  if (!hasHoles && my == null){ toast('내 점수(타수)를 입력해 주세요'); return false; }
+  if (readPlayers(o).length > 3){ toast('동반자는 최대 3명까지예요'); return false; }
+  const rec = {...(old || {}), id: old?.id || uid(), mode: old?.mode || 'summary', placeId: o.placeId, teeOffAt: o.teeOffAt || nowLocal(),
+    courseFront: (o.courseFront || '').trim(), courseBack: (o.courseBack || '').trim(), players: readPlayers(o), teeBox: o.teeBox || '', driverTee: num(o.tee),
+    fees: {green: num(o.fee_green), cart: num(o.fee_cart), caddie: num(o.fee_caddie), etc: num(o.fee_etc)}, weather: arr(o.weather), temp: num(o.temp),
+    caddie: (o.caddie || '').trim(), caddieNote: (o.caddieNote || '').trim(), memo: (o.memo || '').trim(), createdAt: old?.createdAt || new Date().toISOString()};
+  if (!hasHoles){ rec.holeMode = o.holeMode || '18'; rec.holesPlayed = rec.holeMode === 'partial' ? num(o.holesPlayed) : null; rec.myStrokes = my; rec.coursePar = num(o.coursePar); }
+  else recomputeField(rec);
+  upsert(db.fields, rec); save();
+  if (!stay){ toast('저장했어요'); back(); }
+  return true;
+}
+ACTIONS.saveField = () => saveField(false);
+ACTIONS.editHoles = () => {
+  const s = cur(); if (!saveField(true)) return;
+  const r = byId(db.fields, s.id); const firstMiss = r.holeData.findIndex(h => h.strokes == null);
+  go('live', {roundId: r.id, h: firstMiss >= 0 ? firstMiss : 0});
+};
+
+/* ===== 실시간 라운딩 ===== */
+function courseKey(r, no){ return no <= 9 ? (r.courseFront || '전반') : (r.courseBack || '후반'); }
+function parMem(placeId, key, idx){ return byId(db.places, placeId)?.pars?.[key]?.[idx] ?? null; }
+function setParMem(placeId, key, idx, par){ const pl = byId(db.places, placeId); if (!pl) return; pl.pars = pl.pars || {}; const a = pl.pars[key] = pl.pars[key] || Array(9).fill(null); a[idx] = par; save(); }
+VIEWS.liveStart = s => hdr('실시간 라운딩 시작') + `<form id="f" onsubmit="return false">
+  <div class="card">
+    ${field('골프장', placeSelect('golf', lastUsedPlace('field')))}
+    ${field('티오프', `<input type="datetime-local" name="teeOffAt" value="${nowLocal()}">`)}
+    ${field('홀 수', radios('holeMode', [['18','18홀'],['9','9홀']], '18'))}
+    <div class="row2">${field('전반 코스 <small>(선택)</small>', `<input name="courseFront" list="cList" autocomplete="off">`)}${field('후반 코스 <small>(선택)</small>', `<input name="courseBack" list="cList" autocomplete="off">`)}</div>${datalist('cList', db.fields.flatMap(f => [f.courseFront, f.courseBack]))}
+  </div>
+  <div class="card">${field('티박스 <small>(선택)</small>', radios('teeBox', TEE_BOXES.map(t => [t, t]), ''))}${teeField(lastFieldTee(), null, lastFieldTee() != null ? '직전 라운딩 값을 채워 뒀어요' : '')}</div>
+  <div class="card">${playersBlock([], false)}</div>
+  <div class="card note">홀마다 입력한 기록은 이 휴대폰에 바로 저장돼요. 인터넷이 끊기거나 앱을 닫아도 이어서 기록할 수 있고, 라운딩을 종료하면 기록장에 합쳐집니다. 동반자 점수와 비용은 종료 후 라운딩 기록 화면에서 입력하세요.</div>
+  <div class="savebar"><button type="button" class="btn primary" data-a="startLive">라운딩 시작</button></div></form>`;
+ACTIONS.startLive = () => {
+  if (live) return toast('이미 진행 중인 라운딩이 있어요');
+  const o = formVals($('#f'));
+  if (!o.placeId || o.placeId === '__new') return toast('골프장을 선택해 주세요');
+  if (arr(o.player).length > 3) return toast('동반자는 최대 3명까지예요');
+  const n = o.holeMode === '9' ? 9 : 18;
+  const r = {id: uid(), placeId: o.placeId, teeOffAt: o.teeOffAt || nowLocal(), courseFront: (o.courseFront || '').trim(), courseBack: (o.courseBack || '').trim(),
+    players: arr(o.player).map(id => ({playerId: id, strokes: null})), teeBox: o.teeBox || '', driverTee: num(o.tee), current: 0, startedAt: new Date().toISOString()};
+  r.holeData = Array.from({length: n}, (_, i) => ({no: i + 1, par: parMem(r.placeId, courseKey(r, i + 1), i % 9), strokes: null, putts: null, teeResult: null, teeShape: null, shots: [], memo: ''}));
+  live = r; saveLive();
+  stack = [{v:'home'}]; go('live');
+};
+function liveCtx(){
+  const s = cur(); const r = s.roundId ? byId(db.fields, s.roundId) : live;
+  if (!r || !r.holeData) return null;
+  const H = r.holeData; let i = s.roundId ? (s.h ?? 0) : (r.current ?? 0);
+  i = Math.max(0, Math.min(H.length - 1, i));
+  return {s, r, H, i, h: H[i]};
+}
+function setIdx(c, i){ if (c.s.roundId) c.s.h = i; else c.r.current = i; }
+function persist(c){ if (c.s.roundId){ recomputeField(c.r); save(); } else saveLive(); }
+function lv(fn, top){ const c = liveCtx(); if (!c) return; fn(c); persist(c); render(); if (top) window.scrollTo(0, 0); }
+VIEWS.live = s => {
+  const c = liveCtx();
+  if (!c) return hdr('라운딩') + '<div class="card empty">진행 중인 라운딩이 없어요.</div>';
+  const {r, H, i, h} = c;
+  const rec = H.filter(x => x.strokes != null), tot = rec.reduce((a, x) => a + x.strokes, 0);
+  const parOK = rec.length && rec.every(x => x.par != null);
+  const tp = parOK ? rec.reduce((a, x) => a + x.strokes - x.par, 0) : null;
+  const quick = h.par ? [[-1,'버디'],[0,'파'],[1,'보기'],[2,'더블'],[3,'트리플']].map(([d, l]) => `<button type="button" class="chip sm ${h.strokes === h.par + d ? 'on' : ''}" data-a="lvQuick" data-d="${d}">${l}</button>`).join('') : '';
+  const pick = (k, list) => `<div class="chips">${list.map(t => `<button type="button" class="chip sm ${h[k] === t ? 'on' : ''}" data-a="lvPick" data-k="${k}" data-v="${esc(t)}">${esc(t)}</button>`).join('')}</div>`;
+  const clubs = activeSorted(db.clubs);
+  return hdr(placeName(r.placeId)) + `
+  <div class="card livebar"><div><b>${h.no}번 홀</b> <span class="sub">${esc(courseKey(r, h.no))}</span></div><div style="text-align:right">누적 <b>${tot}</b>타${tp != null ? ` (${fmtPar(tp)})` : ''}<div class="sub">${rec.length}/${H.length}홀 기록</div></div></div>
+  <div class="card">
+    <div class="lbl">파</div><div class="chips">${[3, 4, 5].map(p => `<button type="button" class="chip ${h.par === p ? 'on' : ''}" data-a="lvPar" data-v="${p}">파 ${p}</button>`).join('')}</div>
+    <div class="lbl">타수 <small>(필수 · 숫자를 누르면 지워져요)</small></div>
+    <div class="stepper big"><button type="button" data-a="lvStep" data-k="strokes" data-d="-1">−</button><button type="button" class="val" data-a="lvClear" data-k="strokes">${h.strokes ?? '–'}</button><button type="button" data-a="lvStep" data-k="strokes" data-d="1">+</button></div>
+    ${quick ? `<div class="chips" style="justify-content:center">${quick}</div>` : ''}
+    <div class="lbl">퍼트 <small>(선택)</small></div>
+    <div class="stepper"><button type="button" data-a="lvStep" data-k="putts" data-d="-1">−</button><button type="button" class="val" data-a="lvClear" data-k="putts">${h.putts ?? '–'}</button><button type="button" data-a="lvStep" data-k="putts" data-d="1">+</button></div>
+  </div>
+  <div class="card"><div class="lbl">티샷 결과 <small>(선택)</small></div>${pick('teeResult', TEE_RESULTS)}<div class="lbl">티샷 구질 <small>(선택)</small></div>${pick('teeShape', SHAPES)}</div>
+  <div class="card"><details ${h.shots.length ? 'open' : ''}><summary>샷별 기록 <small>(선택)${h.shots.length ? ` · ${h.shots.length}샷` : ''}</small></summary>
+    ${h.shots.map((sh, k) => `<div class="shot"><span>${k + 1}. ${esc(sh.clubId ? clubName(sh.clubId) : '-')} · ${esc(sh.shape || '-')} · ${esc(sh.result || '-')}</span><button type="button" class="x" data-a="lvDelShot" data-k="${k}" aria-label="삭제">×</button></div>`).join('')}
+    <div class="shotadd"><select id="shClub"><option value="">클럽</option>${clubs.map(cl => `<option value="${cl.id}">${esc(cl.name)}</option>`).join('')}</select><select id="shShape"><option value="">구질</option>${SHAPES.map(x => `<option>${x}</option>`).join('')}</select><select id="shRes"><option value="">결과</option>${SHOT_RESULTS.map(x => `<option>${x}</option>`).join('')}</select><button type="button" class="btn sm" data-a="lvAddShot">샷 추가</button></div>
+  </details>
+  <div class="lbl">홀 메모 <small>(선택)</small></div><input id="holeMemo" data-change="holeMemo" value="${esc(h.memo)}" placeholder="짧은 메모"></div>
+  <div class="navrow"><button class="btn" data-a="lvGo" data-d="-1" ${i === 0 ? 'disabled' : ''}>‹ 이전 홀</button><button class="btn primary" data-a="lvGo" data-d="1" ${i === H.length - 1 ? 'disabled' : ''}>다음 홀 ›</button></div>
+  <div class="card"><div class="lbl">전체 홀 <small>(눌러서 이동 · 회색 점은 미기록)</small></div><div class="holegrid">${H.map((x, k) => `<button class="hg ${k === i ? 'cur' : ''} ${x.strokes == null ? 'miss' : ''}" data-a="lvJump" data-k="${k}"><small>${x.no}</small><b>${x.strokes ?? '·'}</b></button>`).join('')}</div></div>
+  ${s.roundId ? `<div class="savebar"><button class="btn primary" data-a="back">수정 완료</button></div>`
+    : `<div class="savebar col"><button class="btn primary" data-a="lvFinish" data-k="done">라운딩 종료</button><button class="btn" data-a="lvFinish" data-k="quit">중도 종료</button><button class="btn ghost danger" data-a="lvCancel">이 라운딩 기록 취소</button></div>`}`;
+};
+ACTIONS.lvPar = el => lv(c => { const p = Number(el.dataset.v); c.h.par = c.h.par === p ? null : p; setParMem(c.r.placeId, courseKey(c.r, c.h.no), (c.h.no - 1) % 9, c.h.par); });
+ACTIONS.lvStep = el => lv(c => {
+  const k = el.dataset.k, d = Number(el.dataset.d), h = c.h;
+  if (k === 'strokes'){ const base = h.par || 4; h.strokes = h.strokes == null ? (d > 0 ? base : base - 1) : Math.max(1, h.strokes + d); }
+  else { h.putts = h.putts == null ? (d > 0 ? 2 : 1) : Math.max(0, h.putts + d); }
+});
+ACTIONS.lvClear = el => lv(c => { c.h[el.dataset.k] = null; });
+ACTIONS.lvQuick = el => lv(c => { c.h.strokes = Math.max(1, c.h.par + Number(el.dataset.d)); });
+ACTIONS.lvPick = el => lv(c => { const k = el.dataset.k, v = el.dataset.v; c.h[k] = c.h[k] === v ? null : v; });
+ACTIONS.lvAddShot = () => lv(c => {
+  const club = $('#shClub').value, shape = $('#shShape').value, result = $('#shRes').value;
+  if (!club && !shape && !result) return toast('클럽·구질·결과 중 하나는 골라 주세요');
+  c.h.shots.push({clubId: club || null, shape: shape || null, result: result || null});
+});
+ACTIONS.lvDelShot = el => lv(c => { c.h.shots.splice(Number(el.dataset.k), 1); });
+ACTIONS.lvGo = el => lv(c => setIdx(c, c.i + Number(el.dataset.d)), true);
+ACTIONS.lvJump = el => lv(c => setIdx(c, Number(el.dataset.k)), true);
+CHANGES.holeMemo = el => { const c = liveCtx(); if (!c) return; c.h.memo = el.value.trim(); persist(c); };
+ACTIONS.lvFinish = async el => {
+  const kind = el.dataset.k, r = live; if (!r) return;
+  const rec = r.holeData.filter(h => h.strokes != null);
+  if (!rec.length){ if (await ask('기록된 홀이 없어요. 이 라운딩을 지울까요?')){ live = null; saveLive(); setTab('home'); } return; }
+  let holeData = r.holeData, holeMode = String(r.holeData.length), holesPlayed = null;
+  if (kind === 'done'){
+    const miss = r.holeData.length - rec.length;
+    if (miss && !(await ask(`미기록 홀이 ${miss}개 있어요. 종료하고 나중에 채울까요?`))) return;
+  } else {
+    const lastNo = Math.max(...rec.map(h => h.no));
+    if (!(await ask(`중도 종료할까요? ${lastNo}번 홀까지만 저장돼요.`))) return;
+    holeData = r.holeData.slice(0, lastNo); holeMode = 'partial'; holesPlayed = lastNo;
+  }
+  const f = {id: r.id, mode: 'live', placeId: r.placeId, teeOffAt: r.teeOffAt, courseFront: r.courseFront, courseBack: r.courseBack, holeMode, holesPlayed, holeData,
+    players: r.players, teeBox: r.teeBox, driverTee: r.driverTee, myStrokes: null, coursePar: null, fees: {}, weather: [], temp: null, caddie: '', caddieNote: '', memo: '', createdAt: r.startedAt || new Date().toISOString()};
+  recomputeField(f);
+  db.fields.push(f); save(); live = null; saveLive();
+  toast('라운딩을 기록장에 저장했어요');
+  stack = [{v:'home'}]; go('fieldForm', {id: f.id});
+};
+ACTIONS.lvCancel = async () => { if (await ask('이 라운딩의 홀 기록을 모두 지울까요? 되돌릴 수 없어요.')){ live = null; saveLive(); setTab('home'); toast('기록을 취소했어요'); } };
+
+/* ===== 클럽별 ===== */
+function clubNotes(clubId){
+  const out = [];
+  [...db.practices].sort((a, b) => b.date.localeCompare(a.date)).forEach(p => (p.notes || []).forEach(n => { if (n.clubId === clubId && n.note) out.push({p, n}); }));
+  return out;
+}
+VIEWS.clubs = () => {
+  const clubs = activeSorted(db.clubs);
+  return hdr('클럽별 느낌') + `<div class="card list">${clubs.map(c => {
+    const notes = clubNotes(c.id).filter(x => !x.n.hidden);
+    const lastP = [...db.practices].filter(p => (p.notes || []).some(n => n.clubId === c.id)).sort((a, b) => b.date.localeCompare(a.date))[0];
+    return `<button class="item" data-a="go" data-v="clubNotes" data-id="${c.id}"><span class="it"><b>${esc(c.name)}</b><small>느낌 ${notes.length}개${lastP ? ` · 마지막 연습 ${md(lastP.date)}` : ' · 연습 기록 없음'}</small></span><span class="dt">›</span></button>`;
+  }).join('') || '<div class="empty" style="padding:20px;text-align:center;color:var(--sub)">등록된 클럽이 없어요. 설정에서 추가해 주세요.</div>'}</div>`;
+};
+VIEWS.clubNotes = s => {
+  const c = byId(db.clubs, s.id); if (!c) return hdr('클럽') + '<div class="card empty">클럽을 찾을 수 없어요.</div>';
+  const all = clubNotes(c.id), shown = all.filter(x => !x.n.hidden), hidden = all.filter(x => x.n.hidden);
+  const card = (x, isHidden) => `<div class="notecard"><div class="meta">${esc(x.p.date)} · ${esc(placeName(x.p.placeId))}${x.p.driverTee != null && c.type === '드라이버' ? ` · 티 ${x.p.driverTee}cm` : ''}</div><div class="txt">${esc(x.n.note)}</div>
+    <div class="acts"><button class="btn sm" data-a="openRec" data-type="practice" data-id="${x.p.id}">그날 기록 보기</button>${isHidden ? `<button class="btn sm" data-a="unhideNote" data-p="${x.p.id}" data-c="${c.id}">되돌리기</button>` : `<button class="btn sm danger" data-a="hideNote" data-p="${x.p.id}" data-c="${c.id}">숨김</button>`}</div></div>`;
+  return hdr(c.name) + (shown.length ? `<div class="card">${shown.map(x => card(x, false)).join('')}</div>` : `<div class="card empty">아직 남긴 느낌이 없어요.<br>연습 기록에서 이 클럽을 고르고 느낌을 적어 보세요.</div>`) +
+    (hidden.length ? `<div class="card"><details ${s.showHidden ? 'open' : ''}><summary>숨긴 느낌 ${hidden.length}개 보기</summary>${hidden.map(x => card(x, true)).join('')}</details></div>` : '');
+};
+function setNoteHidden(el, v){
+  const p = byId(db.practices, el.dataset.p); const n = p?.notes.find(n => n.clubId === el.dataset.c); if (!n) return;
+  n.hidden = v; n.hiddenAt = v ? new Date().toISOString() : null; save();
+}
+ACTIONS.hideNote = async el => { if (!(await ask('이 느낌을 클럽별 목록에서 숨길까요?\n그날 연습 기록은 그대로 남아요.'))) return; setNoteHidden(el, true); toast('숨겼어요'); render(); };
+ACTIONS.unhideNote = el => { setNoteHidden(el, false); cur().showHidden = true; toast('되돌렸어요'); render(); };
+
+/* ===== 통계 ===== */
+function trendSVG(list){
+  const W = 340, H = 210, L = 34, R = 12, T = 14, B = 28;
+  const ys = list.map(r => r.myStrokes);
+  let lo = Math.min(...ys), hi = Math.max(...ys);
+  if (hi - lo < 6){ const m = (hi + lo) / 2; lo = Math.floor(m - 3); hi = Math.ceil(m + 3); }
+  lo -= 1; hi += 1;
+  const n = list.length;
+  const x = i => n === 1 ? (L + W - R) / 2 : L + i * (W - L - R) / (n - 1);
+  const y = v => T + (v - lo) / (hi - lo) * (H - T - B);
+  const step = Math.max(1, Math.ceil((hi - lo) / 4));
+  let grid = '';
+  for (let v = Math.ceil(lo); v <= hi; v += step) grid += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#e3e6e2"/><text x="${L - 6}" y="${y(v) + 4}" font-size="11" text-anchor="end" fill="#6b736e">${v}</text>`;
+  const ma = list.map((_, i) => i < 4 ? null : list.slice(i - 4, i + 1).reduce((a, r) => a + r.myStrokes, 0) / 5);
+  const maPts = ma.map((v, i) => v == null ? null : `${x(i)},${y(v)}`).filter(Boolean);
+  const gIdx = id => Math.max(0, allSorted(db.gameTypes).findIndex(g => g.id === id));
+  const labels = [0, Math.floor((n - 1) / 2), n - 1].filter((v, k, a) => a.indexOf(v) === k).map(i => `<text x="${x(i)}" y="${H - 8}" font-size="11" text-anchor="middle" fill="#6b736e">${md(list[i].startedAt)}</text>`).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="스크린 18홀 점수 추이">${grid}
+        ${maPts.length > 1 ? `<polyline points="${maPts.join(' ')}" fill="none" stroke="#9aa39d" stroke-width="2" stroke-dasharray="4 3"/>` : ''}
+    <polyline points="${list.map((r, i) => `${x(i)},${y(r.myStrokes)}`).join(' ')}" fill="none" stroke="#c9cfca" stroke-width="1.2"/>
+    ${list.map((r, i) => `<circle cx="${x(i)}" cy="${y(r.myStrokes)}" r="6" fill="${GAME_COLORS[gIdx(r.gameTypeId) % GAME_COLORS.length]}" stroke="#fff" stroke-width="1.5" data-a="openRec" data-type="screen" data-id="${r.id}" style="cursor:pointer"/>`).join('')}
+    ${labels}</svg>`;
+}
+VIEWS.stats = s => {
+  s.period = s.period || 'all'; s.game = s.game || 'all'; s.src = s.src || 'all';
+  const cut = {'3m':3, '6m':6, '1y':12}[s.period];
+  let cutoff = '';
+  if (cut){ const d = new Date(); d.setMonth(d.getMonth() - cut); cutoff = `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`; }
+  const list = db.screens.filter(r => r.holeMode === '18' && r.myStrokes != null)
+    .filter(r => !cutoff || r.startedAt.slice(0, 10) >= cutoff)
+    .filter(r => s.game === 'all' || r.gameTypeId === s.game)
+    .filter(r => s.src === 'all' || r.clubSource === s.src)
+    .sort((a, b) => a.startedAt.localeCompare(b.startedAt));
+  const seg = (k, opts) => `<div class="seg">${opts.map(([v, l]) => `<button class="${s[k] === v ? 'on' : ''}" data-a="statF" data-k="${k}" data-v="${v}">${l}</button>`).join('')}</div>`;
+  const ys = list.map(r => r.myStrokes), avg = a => a.length ? (a.reduce((x, y) => x + y, 0) / a.length).toFixed(1) : '-';
+  const usedGames = allSorted(db.gameTypes).filter(g => list.some(r => r.gameTypeId === g.id));
+  const legend = usedGames.length > 1 ? `<div class="legend">${usedGames.map(g => `<span><i class="dot" style="background:${GAME_COLORS[allSorted(db.gameTypes).indexOf(g) % GAME_COLORS.length]}"></i>${esc(g.name)}</span>`).join('')}<span>점선 = 최근 5회 평균</span></div>` : (list.length >= 5 ? '<div class="legend"><span>점선 = 최근 5회 평균</span></div>' : '');
+  /* 월별 활동 */
+  const months = []; const d0 = new Date(); d0.setDate(1);
+  for (let k = 5; k >= 0; k--){ const d = new Date(d0.getFullYear(), d0.getMonth() - k, 1); months.push(`${d.getFullYear()}-${pad(d.getMonth() + 1)}`); }
+  const cnt = {}; months.forEach(m => cnt[m] = {field:0, screen:0, practice:0});
+  allRecords().forEach(r => { const m = r.dt.slice(0, 7); if (cnt[m]) cnt[m][r.type]++; });
+  const maxT = Math.max(1, ...months.map(m => cnt[m].field + cnt[m].screen + cnt[m].practice));
+  const bars = months.map(m => { const c = cnt[m], t = c.field + c.screen + c.practice; return `<div class="mrow"><span class="ml">${Number(m.slice(5))}월</span><span class="bar">${['field','screen','practice'].map(k => c[k] ? `<i class="t-${k}" style="width:${c[k] / maxT * 100}%"></i>` : '').join('')}</span><span class="n">${t}</span></div>`; }).join('');
+  return hdr('통계') + `<h2 class="sec">스크린 점수 추이 <small>(18홀 완주만)</small></h2><div class="card">
+    ${seg('period', [['3m','3개월'],['6m','6개월'],['1y','1년'],['all','전체']])}
+    ${seg('src', [['all','전체 클럽'],['own','내 채'],['rental','비치 클럽']])}
+    <select data-change="statGame" style="margin-bottom:10px"><option value="all">모든 게임</option>${allSorted(db.gameTypes).map(g => `<option value="${g.id}" ${s.game === g.id ? 'selected' : ''}>${esc(g.name)}</option>`).join('')}</select>
+    ${list.length >= 3 ? `<div class="tiles"><div><b>${Math.min(...ys)}</b><small>최고</small></div><div><b>${avg(ys.slice(-5))}</b><small>최근 5회</small></div><div><b>${avg(ys)}</b><small>전체 평균</small></div><div><b>${ys.length}</b><small>라운드</small></div></div>${trendSVG(list)}${legend}<div class="hint">위쪽일수록 좋은 점수예요. 점을 누르면 그날 기록으로 이동해요.</div>`
+      : `<div class="empty" style="text-align:center;color:var(--sub);padding:18px 0">기록이 더 필요해요 (지금 ${list.length}개, 3개부터 그래프가 보여요)</div>`}
+  </div>
+  <h2 class="sec">월별 활동</h2><div class="card">${bars}<div class="legend"><span><i class="dot t-field"></i>라운딩</span><span><i class="dot t-screen"></i>스크린</span><span><i class="dot t-practice"></i>연습</span></div></div>`;
+};
+ACTIONS.statF = el => { cur()[el.dataset.k] = el.dataset.v; render(); };
+CHANGES.statGame = el => { cur().game = el.value; render(); };
+
+/* ===== 설정 · 마스터 ===== */
+const MASTER = {
+  clubs: {title:'클럽', list: () => db.clubs, sub: c => [c.type, c.brand, c.loft ? c.loft + '°' : ''].filter(Boolean).join(' · ')},
+  places: {title:'장소', list: () => db.places, sub: p => [PLACE_TYPES[p.type], p.region, p.tee != null && p.type !== 'golf' ? `티 ${p.tee}cm` : ''].filter(Boolean).join(' · ')},
+  players: {title:'동반자', list: () => db.players, sub: p => [p.relation, p.memo].filter(Boolean).join(' · ')},
+  gameTypes: {title:'스크린 게임 종류', list: () => db.gameTypes, sub: () => ''}
+};
+VIEWS.settings = () => {
+  const last = db.lastBackupAt ? db.lastBackupAt.replace('T', ' ') : '아직 없음';
+  return hdr('설정') + `<div class="card list">${Object.entries(MASTER).map(([k, m]) => `<button class="item" data-a="go" data-v="masterList" data-k="${k}"><span class="it"><b>${m.title} 관리</b><small>${m.list().filter(x => x.active !== false).length}개 사용 중</small></span><span class="dt">›</span></button>`).join('')}</div>
+  <h2 class="sec">백업</h2><div class="card">
+    <div class="hint" style="margin:0 0 10px">기록은 이 휴대폰(브라우저)에 저장돼요. 휴대폰을 바꾸거나 브라우저 데이터를 지우기 전에 백업 파일을 내보내 두세요. 마지막 백업: ${esc(last)}</div>
+    <div class="savebar" style="margin:0"><button class="btn" data-a="exportData">파일로 내보내기</button><button class="btn" data-a="copyData">복사하기</button></div>
+    <div class="savebar" style="margin:8px 0 0"><button class="btn" data-a="importClick">파일 불러오기</button><button class="btn" data-a="pasteImport">붙여넣어 불러오기</button></div>
+    <input type="file" id="importFile" accept="application/json,.json" data-change="importFile" hidden>
+    <div class="hint" style="margin-top:10px">구글 드라이브 자동 백업은 GitHub에 올리고 구글 클라우드를 연결한 뒤 붙일 예정이에요.</div>
+  </div>
+  <div class="card note">버전 ${APP_VERSION} · 데이터 형식 ${db.schema}</div>`;
+};
+VIEWS.masterList = s => {
+  const m = MASTER[s.k], items = allSorted(m.list());
+  const canOrder = s.k === 'clubs' || s.k === 'gameTypes';
+  return hdr(m.title + ' 관리') + `<div class="card">${items.map((x, i) => `<div class="mitem ${x.active === false ? 'off' : ''}"><div class="nm" data-a="go" data-v="masterEdit" data-k="${s.k}" data-id="${x.id}"><b>${esc(x.name)}</b>${x.active === false ? ' <span class="badge">사용 안 함</span>' : ''}<small>${esc(m.sub(x))}</small></div>${canOrder ? `<button class="ord" data-a="reorder" data-k="${s.k}" data-id="${x.id}" data-d="-1" ${i === 0 ? 'disabled' : ''} aria-label="위로">↑</button><button class="ord" data-a="reorder" data-k="${s.k}" data-id="${x.id}" data-d="1" ${i === items.length - 1 ? 'disabled' : ''} aria-label="아래로">↓</button>` : ''}</div>`).join('') || '<div class="empty" style="text-align:center;color:var(--sub);padding:14px 0">아직 없어요</div>'}</div>
+  <div class="savebar"><button class="btn primary" data-a="go" data-v="masterEdit" data-k="${s.k}">+ ${m.title} 추가</button></div>`;
+};
+VIEWS.masterEdit = s => {
+  const m = MASTER[s.k], x = s.id ? byId(m.list(), s.id) : null;
+  let body = field('이름', `<input name="name" value="${esc(x?.name || '')}">`);
+  if (s.k === 'clubs') body += field('종류', radios('type', CLUB_TYPES.map(t => [t, t]), x?.type || '아이언')) + `<div class="row2">${field('브랜드·모델 <small>(선택)</small>', `<input name="brand" value="${esc(x?.brand || '')}">`)}${field('로프트 <small>(°, 선택)</small>', `<input name="loft" inputmode="decimal" value="${esc(x?.loft || '')}">`)}</div>`;
+  if (s.k === 'places'){
+    const t = x?.type || s.type || 'practice';
+    body += field('유형', radios('type', Object.entries(PLACE_TYPES), t, 'placeType')) + field('지역 <small>(선택)</small>', `<input name="region" value="${esc(x?.region || '')}">`) +
+      `<div id="teeRow" ${t === 'golf' ? 'hidden' : ''}>${field('드라이버 티 높이 <small>(cm, 선택)</small>', `<input type="number" name="tee" step="0.1" min="0" inputmode="decimal" value="${x?.tee ?? ''}" placeholder="예: 4.5">`)}</div>` +
+      field('메모 <small>(선택)</small>', `<input name="memo" value="${esc(x?.memo || '')}">`);
+  }
+  if (s.k === 'players') body += field('관계 <small>(선택)</small>', radios('relation', RELATIONS.map(r => [r, r]), x?.relation)) + field('메모 <small>(선택)</small>', `<input name="memo" value="${esc(x?.memo || '')}">`);
+  if (x) body += field('사용 여부', `<label class="chip"><input type="checkbox" name="active" value="1" ${x.active !== false ? 'checked' : ''}><span>사용 중</span></label><div class="hint">사용 안 함으로 바꿔도 지난 기록은 그대로 남고, 입력 목록에서만 빠져요.</div>`);
+  const hist = s.k === 'places' && x ? db.teeHistory.filter(h => h.placeId === x.id).sort((a, b) => b.at.localeCompare(a.at)) : [];
+  return hdr(x ? `${m.title} 수정` : `${m.title} 추가`) + `<form id="f" onsubmit="return false"><div class="card">${body}</div>
+    ${hist.length ? `<div class="card"><div class="lbl">티 높이 변경 이력</div>${hist.map(h => `<div class="mrow"><span style="flex:1">${esc(h.at.replace('T', ' '))}</span><b>${h.tee}cm</b></div>`).join('')}</div>` : ''}
+    <div class="savebar"><button type="button" class="btn primary" data-a="saveMaster">저장</button></div></form>`;
+};
+ACTIONS.saveMaster = () => {
+  const s = cur(), m = MASTER[s.k], list = m.list(), o = formVals($('#f'));
+  const name = (o.name || '').trim(); if (!name) return toast('이름을 입력해 주세요');
+  const old = s.id ? byId(list, s.id) : null;
+  const x = old || {id: uid(), order: list.length, active: true};
+  x.name = name;
+  if (old) x.active = !!o.active;
+  if (s.k === 'clubs'){ x.type = o.type || '아이언'; x.brand = (o.brand || '').trim(); x.loft = (o.loft || '').trim(); }
+  if (s.k === 'places'){
+    x.type = o.type || 'practice'; x.region = (o.region || '').trim(); x.memo = (o.memo || '').trim();
+    const tee = x.type === 'golf' ? null : num(o.tee);
+    if (tee != null && tee !== x.tee) db.teeHistory.push({placeId: x.id, at: nowLocal(), tee});
+    x.tee = tee;
+  }
+  if (s.k === 'players'){ x.relation = o.relation || ''; x.memo = (o.memo || '').trim(); }
+  if (!old) list.push(x);
+  save(); toast('저장했어요'); back();
+};
+ACTIONS.reorder = el => {
+  const list = allSorted(MASTER[el.dataset.k].list()); list.forEach((x, i) => x.order = i);
+  const i = list.findIndex(x => x.id === el.dataset.id), j = i + Number(el.dataset.d);
+  if (j < 0 || j >= list.length) return;
+  [list[i].order, list[j].order] = [list[j].order, list[i].order];
+  save(); render();
+};
+CHANGES.placeType = el => { const row = $('#teeRow'); if (row) row.hidden = el.value === 'golf'; };
+function backupText(){ return JSON.stringify({app: 'golf-log', version: APP_VERSION, exportedAt: new Date().toISOString(), db, live}, null, 1); }
+ACTIONS.exportData = () => {
+  try {
+    const data = backupText();
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(new Blob([data], {type: 'application/json'}));
+    a.download = `golf-log-backup-${todayStr()}.json`;
+    document.body.appendChild(a); a.click(); a.remove();
+    db.lastBackupAt = nowLocal(); save(); render(); toast('백업 파일을 내보냈어요');
+  } catch(e){ toast('내보내기에 실패했어요'); }
+};
+ACTIONS.importClick = () => $('#importFile').click();
+async function importJSON(text){
+  try {
+    const o = JSON.parse(text);
+    if (!o || o.app !== 'golf-log' || !o.db) throw new Error('형식');
+    if (!(await ask(`백업(${(o.exportedAt || '').slice(0, 10)})으로 지금 기록을 모두 바꿀까요?`))) return;
+    db = migrate(o.db); save();
+    if (o.live && !live){ live = o.live; saveLive(); }
+    toast('백업을 불러왔어요'); setTab('home');
+  } catch(e){ toast('백업 내용을 읽을 수 없어요'); }
+}
+CHANGES.importFile = el => {
+  const file = el.files[0]; if (!file) return;
+  const rd = new FileReader(); rd.onload = () => importJSON(rd.result); rd.readAsText(file);
+};
+ACTIONS.pasteImport = async () => { const t = await askText('백업 내용을 붙여넣어 주세요'); if (t) importJSON(t); };
+ACTIONS.copyData = async () => {
+  try { await navigator.clipboard.writeText(backupText()); db.lastBackupAt = nowLocal(); save(); render(); toast('백업 내용을 복사했어요. 메모나 메일에 붙여 두세요'); }
+  catch(e){ toast('복사가 안 돼요. 파일 내보내기를 써 주세요'); }
+};
+
+/* ===== 공통 액션 ===== */
+ACTIONS.tab = el => setTab(el.dataset.v);
+ACTIONS.back = () => back();
+ACTIONS.go = el => { const p = {...el.dataset}; delete p.a; const v = p.v; delete p.v; go(v, p); };
+ACTIONS.openRec = el => go({practice:'practiceForm', screen:'screenForm', field:'fieldForm'}[el.dataset.type], {id: el.dataset.id});
+ACTIONS.newOn = el => go(el.dataset.v, {d: el.dataset.d});
+ACTIONS.day = el => go('day', {d: el.dataset.d});
+ACTIONS.month = el => { const s = stack[0]; const [y, m] = s.ym.split('-').map(Number); const d = new Date(y, m - 1 + Number(el.dataset.d), 1); s.ym = `${d.getFullYear()}-${pad(d.getMonth() + 1)}`; render(); };
+ACTIONS.delRec = async el => {
+  const t = el.dataset.type; if (!(await ask(`이 ${TYPE_LABEL[t]} 기록을 삭제할까요? 되돌릴 수 없어요.`))) return;
+  const key = {practice:'practices', screen:'screens', field:'fields'}[t];
+  db[key] = db[key].filter(x => x.id !== el.dataset.id); save(); toast('삭제했어요'); back();
+};
+ACTIONS.fab = () => {
+  closeSheet();
+  const bg = document.createElement('div'); bg.className = 'sheetbg'; bg.id = 'sheet';
+  bg.innerHTML = `<div class="sheet"><h3>무엇을 기록할까요?</h3>
+    <button class="opt" data-a="sheetGo" data-v="practiceForm"><i class="dot t-practice"></i><span>연습<small>연습장, 클럽별 느낌</small></span></button>
+    <button class="opt" data-a="sheetGo" data-v="screenForm"><i class="dot t-screen"></i><span>스크린<small>점수, 동반자, 코스</small></span></button>
+    <button class="opt" data-a="sheetGo" data-v="${live ? 'live' : 'liveStart'}"><i class="dot t-field"></i><span>${live ? '진행 중인 라운딩 이어하기' : '실시간 라운딩 시작'}<small>홀마다 바로 기록, 인터넷 없어도 저장</small></span></button>
+    <button class="opt" data-a="sheetGo" data-v="fieldForm"><i class="dot t-field"></i><span>라운딩 결과만 기록<small>끝난 뒤 총점으로 입력</small></span></button></div>`;
+  bg.addEventListener('click', e => { if (e.target === bg) closeSheet(); });
+  document.body.appendChild(bg);
+};
+function closeSheet(){ $('#sheet')?.remove(); }
+ACTIONS.sheetGo = el => { closeSheet(); go(el.dataset.v); };
+ACTIONS.addPlayer = async el => {
+  const name = ((await askText('동반자 이름')) || '').trim(); if (!name) return;
+  const p = {id: uid(), name, relation: '', memo: '', order: db.players.length, active: true};
+  db.players.push(p); save();
+  const withScore = el.dataset.score === '1';
+  const checkedN = document.querySelectorAll('input[name="player"]:checked').length;
+  el.insertAdjacentHTML('beforebegin', chip('player', p.id, p.name, checkedN < 3, withScore ? 'pscore' : ''));
+  if (withScore) $('#pscores').insertAdjacentHTML('beforeend', pscoreRow(p, checkedN < 3 ? {strokes: null} : null));
+  if (checkedN >= 3) toast('동반자는 최대 3명까지 고를 수 있어요');
+};
+
+/* ===== 변경 이벤트 ===== */
+CHANGES.chip = el => {
+  if (el.name === 'player' && el.checked && document.querySelectorAll('input[name="player"]:checked').length > 3){ el.checked = false; return toast('동반자는 최대 3명까지예요'); }
+  const g = el.dataset.group; if (!g) return;
+  const row = document.getElementById(`${g}_${el.value}`); if (row) row.hidden = !el.checked;
+};
+CHANGES.holeMode = el => { const r = $('#playedRow'); if (r) r.hidden = el.value !== 'partial'; };
+CHANGES.place = async el => {
+  const type = el.dataset.type;
+  if (el.value === '__new'){
+    const name = ((await askText(`새 ${PLACE_TYPES[type]} 이름`)) || '').trim();
+    if (!name){ el.value = el.dataset.prev || ''; return; }
+    const p = {id: uid(), name, type, region: '', tee: null, memo: '', order: db.places.length, active: true};
+    db.places.push(p); save();
+    const opt = document.createElement('option'); opt.value = p.id; opt.textContent = name;
+    el.insertBefore(opt, el.querySelector('option[value="__new"]')); el.value = p.id;
+  }
+  el.dataset.prev = el.value;
+  if (type === 'golf') return;
+  const pl = byId(db.places, el.value), tee = document.querySelector('input[name="tee"]'), hint = $('#teeHint');
+  if (pl && pl.tee != null){ if (tee) tee.value = pl.tee; if (hint) hint.textContent = `이 장소 등록값 ${pl.tee}cm`; }
+  else if (hint) hint.textContent = '이 장소는 등록된 티 높이가 없어요. 입력하면 등록할지 물어볼게요.';
+};
+CHANGES.gameType = async el => {
+  if (el.value !== '__new'){ el.dataset.prev = el.value; return; }
+  const name = ((await askText('게임 종류 이름')) || '').trim();
+  if (!name){ el.value = el.dataset.prev || el.options[0]?.value || ''; return; }
+  const g = {id: uid(), name, order: db.gameTypes.length, active: true}; db.gameTypes.push(g); save();
+  const opt = document.createElement('option'); opt.value = g.id; opt.textContent = name;
+  el.insertBefore(opt, el.querySelector('option[value="__new"]')); el.value = g.id; el.dataset.prev = g.id;
+};
+CHANGES.fee = () => { const t = ['green','cart','caddie','etc'].reduce((a, k) => a + (num(document.querySelector(`input[name="fee_${k}"]`)?.value) || 0), 0); const el = $('#feeTotal'); if (el) el.textContent = fmtWon(t); };
+
+document.addEventListener('click', e => {
+  const el = e.target.closest('[data-a]'); if (!el) return;
+  const fn = ACTIONS[el.dataset.a]; if (!fn) return;
+  e.preventDefault(); fn(el, e);
+});
+document.addEventListener('change', e => { const el = e.target.closest('[data-change]'); if (el && CHANGES[el.dataset.change]) CHANGES[el.dataset.change](el, e); });
+document.addEventListener('input', e => { if (e.target.dataset && e.target.dataset.change === 'fee') CHANGES.fee(); });
+render();
+/* 앱 설치용: 인터넷 없이도 열리도록 화면 파일을 휴대폰에 저장 */
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')){
+  try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch(e){}
+}
+</script>
+</body>
+</html>
