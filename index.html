@@ -223,7 +223,7 @@ table.holes td.miss{color:#c3c0b6}
 'use strict';
 /* ===== 기본 상수 ===== */
 const APP_NAME = '그린노트';
-const APP_VERSION = '2.1.0';
+const APP_VERSION = '2.1.1';
 const SCHEMA = 2;
 const KEY = 'golfLog.db.v1', LIVE_KEY = 'golfLog.live.v1';
 const PLACE_TYPES = {practice:'연습장', screen:'스크린', golf:'골프장'};
@@ -942,6 +942,15 @@ VIEWS.masterList = s => {
   return hdr(m.title + ' 관리') + `<div class="card">${items.map((x, i) => `<div class="mitem ${x.active === false ? 'off' : ''}"><div class="nm" data-a="go" data-v="masterEdit" data-k="${s.k}" data-id="${x.id}"><b>${esc(x.name)}</b>${x.active === false ? ' <span class="badge">사용 안 함</span>' : ''}<small>${esc(m.sub(x))}</small></div>${canOrder ? `<button class="ord" data-a="reorder" data-k="${s.k}" data-id="${x.id}" data-d="-1" ${i === 0 ? 'disabled' : ''} aria-label="위로">↑</button><button class="ord" data-a="reorder" data-k="${s.k}" data-id="${x.id}" data-d="1" ${i === items.length - 1 ? 'disabled' : ''} aria-label="아래로">↓</button>` : ''}</div>`).join('') || '<div style="text-align:center;color:var(--sub);padding:14px 0">아직 없어요</div>'}</div>
   <button class="btn primary big-save" data-a="go" data-v="masterEdit" data-k="${s.k}">+ ${m.title} 추가</button>`;
 };
+function usageCount(k, id){
+  const shots = f => (f.holeData || []).some(h => (h.shots || []).some(sh => sh.clubId === id));
+  const withLive = live ? [live] : [];
+  if (k === 'places') return [...db.practices, ...db.screens, ...db.fields, ...withLive].filter(r => r.placeId === id).length;
+  if (k === 'players') return [...db.screens, ...db.fields, ...withLive].filter(r => (r.players || []).some(p => p.playerId === id)).length;
+  if (k === 'gameTypes') return db.screens.filter(r => r.gameTypeId === id).length;
+  if (k === 'clubs') return db.practices.filter(p => (p.notes || []).some(n => n.clubId === id)).length + [...db.fields, ...withLive].filter(shots).length;
+  return 0;
+}
 VIEWS.masterEdit = s => {
   const m = MASTER[s.k], x = s.id ? byId(m.list(), s.id) : null;
   let body = frow('이름', `<input name="name" value="${esc(x?.name || '')}">`);
@@ -957,7 +966,8 @@ VIEWS.masterEdit = s => {
   const hist = s.k === 'places' && x ? db.teeHistory.filter(h => h.placeId === x.id).sort((a, b) => b.at.localeCompare(a.at)) : [];
   return hdr(x ? `${m.title} 수정` : `${m.title} 추가`) + `<form id="f" onsubmit="return false"><div class="card">${body}</div>
     ${hist.length ? `<div class="card"><div class="lbl">티 높이 변경 이력</div>${hist.map(h => `<div class="mrow"><span style="flex:1">${esc(h.at.replace('T', ' '))}</span><b>${h.tee}cm</b></div>`).join('')}</div>` : ''}
-    <button type="button" class="btn primary big-save" data-a="saveMaster">저장</button></form>`;
+    <button type="button" class="btn primary big-save" data-a="saveMaster">저장</button>
+    ${x ? (usageCount(s.k, x.id) ? `<div class="hint" style="margin:0 16px 16px;text-align:center">기록 ${usageCount(s.k, x.id)}건에 쓰여서 삭제할 수 없어요. '사용 중'을 끄면 입력 목록에서 숨길 수 있어요.</div>` : `<div class="savebar" style="margin-top:0"><button type="button" class="btn ghost danger" data-a="delMaster">이 ${m.title} 삭제</button></div>`) : ''}</form>`;
 };
 ACTIONS.saveMaster = () => {
   const s = cur(), m = MASTER[s.k], list = m.list(), o = formVals($('#f'));
@@ -976,6 +986,15 @@ ACTIONS.saveMaster = () => {
   if (s.k === 'players'){ x.relation = o.relation || ''; x.memo = (o.memo || '').trim(); }
   if (!old) list.push(x);
   save(); toast('저장했어요'); back();
+};
+ACTIONS.delMaster = async () => {
+  const s = cur(), m = MASTER[s.k], x = byId(m.list(), s.id); if (!x) return;
+  if (usageCount(s.k, x.id)) return toast('기록이 있어서 삭제할 수 없어요');
+  if (!(await ask(`'${x.name}'을(를) 목록에서 삭제할까요?`))) return;
+  const key = {clubs:'clubs', places:'places', players:'players', gameTypes:'gameTypes'}[s.k];
+  db[key] = db[key].filter(y => y.id !== x.id);
+  if (s.k === 'places') db.teeHistory = db.teeHistory.filter(h => h.placeId !== x.id);
+  save(); toast('삭제했어요'); back();
 };
 ACTIONS.reorder = el => {
   const list = allSorted(MASTER[el.dataset.k].list()); list.forEach((x, i) => x.order = i);

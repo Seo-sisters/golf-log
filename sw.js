@@ -1,5 +1,5 @@
 /* 그린노트 오프라인 캐시 — 앱을 고칠 때마다 VERSION 숫자를 올려 주세요 */
-const VERSION = 'greennote-2.1.0';
+const VERSION = 'greennote-2.1.1';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png'];
 self.addEventListener('install', e => {
   e.waitUntil(caches.open(VERSION).then(c => c.addAll(FILES)).then(() => self.skipWaiting()));
