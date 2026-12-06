@@ -3,9 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<meta name="theme-color" content="#f6f4ee">
+<meta name="theme-color" content="#ffffff">
 <title>그린노트</title>
 <link rel="manifest" href="manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Nanum+Pen+Script&display=swap">
 <link rel="icon" type="image/png" href="icon-192.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -13,205 +16,262 @@
 <meta name="apple-mobile-web-app-title" content="그린노트">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
 <style>
-/* 그린노트 — 잔디 녹색 + 크림 바탕, 스크린은 남색, 연습은 연노랑 */
-:root{--bg:#f6f4ee;--card:#fff;--ink:#1b221d;--sub:#6e746f;--line:#e5e2d9;--green:#0f4d24;--green2:#1d6a36;--gsoft:#e5eee3;--navy:#1d3a6b;--yellow:#f7e9a8;--yink:#5c4b00;--ysoft:#fdf6d8;--danger:#c0392b;--gray:#efede7}
+/* 그린노트 3 — 흰 종이에 짙은 초록 사인펜. 제목·메모는 손글씨(나눔펜), 숫자·입력은 고딕 */
+:root{--bg:#fff;--ink:#1f2a23;--pen:#1c5a2c;--pen2:#2e7a3e;--sub:#7a817c;--faint:#c3cac4;--line:#e6eae5;--rule:#dfe6dc;--hl:#d5e9be;--soft:#f3f8ef;--yellow:#fbe48a;--yink:#5a4700;--blue:#2453b9;--warm:#f7d0c2;--danger:#c0392b}
 *{box-sizing:border-box}
-html,body{margin:0;background:var(--bg)}
+html,body{margin:0;background:#fff}
 body{font-family:"Pretendard",-apple-system,BlinkMacSystemFont,"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;color:var(--ink);font-size:15px;line-height:1.45;-webkit-tap-highlight-color:transparent}
 button,input,select,textarea{font:inherit;color:inherit}
-svg.i{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
-#app{max-width:560px;margin:0 auto;min-height:100vh;padding-bottom:calc(92px + env(safe-area-inset-bottom))}
+.hand{font-family:"Nanum Pen Script","Apple SD Gothic Neo",cursive;font-weight:400}
+svg.i{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;flex:none}
+#app{max-width:560px;margin:0 auto;min-height:100vh;padding-bottom:calc(96px + env(safe-area-inset-bottom))}
+/* 사인펜 손맛: 끝이 올라가는 밑줄, 형광 밑줄, 칠 */
+.swoosh{position:relative;display:inline-block;padding-bottom:7px}
+.swoosh::after{content:'';position:absolute;left:-3%;right:-8%;bottom:-1px;height:11px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 200 12' preserveAspectRatio='none'%3E%3Cpath d='M3 9 C 60 10.5, 130 9.5, 197 2.5' fill='none' stroke='%231c5a2c' stroke-width='3' stroke-linecap='round'/%3E%3C/svg%3E") no-repeat center/100% 100%}
+.hl{background:linear-gradient(176deg,transparent 56%,var(--hl) 56%,var(--hl) 90%,transparent 91%);padding:0 5px}
+.hly{background:linear-gradient(176deg,transparent 52%,var(--yellow) 52%,var(--yellow) 92%,transparent 93%);padding:0 5px}
+.blob{border-radius:42% 58% 46% 54%/56% 44% 58% 42%}
 /* 머리줄 */
-header.top{position:sticky;top:0;z-index:5;background:var(--bg);display:grid;grid-template-columns:44px 1fr 44px;align-items:center;padding:calc(10px + env(safe-area-inset-top)) 8px 8px;border-bottom:1px solid var(--line)}
-header.top h1{margin:0;font-size:18px;font-weight:700;text-align:center;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-header.brand{grid-template-columns:1fr 44px;padding-left:16px}
-header.brand h1{text-align:left;display:flex;align-items:center;gap:8px;font-size:21px;font-weight:800;color:var(--ink)}
-header.brand h1 svg{width:24px;height:24px}
-.iconbtn{width:44px;height:44px;border:0;background:none;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--ink);font-size:26px}
-/* 카드·폼 */
-.card{background:var(--card);border-radius:14px;padding:14px;margin:12px;border:1px solid var(--line)}
-.card.flat{border:0;background:none;padding:0 2px}
-.card.empty{color:var(--sub);text-align:center;padding:22px 14px}
-.card.note{background:var(--gsoft);border-color:transparent;color:#2d4632;font-size:13.5px}
-.bkbar{display:flex;align-items:center;gap:6px;margin:10px 12px 0;padding:8px 8px 8px 12px;border-radius:10px;background:var(--gsoft);font-size:13.5px;font-weight:600}
-.bkbar span{flex:1}
-.notice{margin:10px 12px 0;padding:9px 12px;border-radius:10px;background:var(--ysoft);color:var(--yink);font-size:13px}
-h2.sec{font-size:16px;margin:16px 16px 8px;font-weight:700}
-.lbl{font-size:14px;font-weight:700;margin:0 0 6px}
-.lbl small,small{font-weight:400;color:var(--sub)}
-.frow{display:grid;grid-template-columns:76px minmax(0,1fr);align-items:center;gap:10px;padding:7px 0}
-.frow>.k{font-weight:700;font-size:14.5px}
-.frow.top{align-items:start}.frow.top>.k{padding-top:9px}
+header.top{position:sticky;top:0;z-index:5;background:#fff;display:grid;grid-template-columns:48px 1fr 48px;align-items:center;padding:calc(8px + env(safe-area-inset-top)) 6px 6px}
+header.top h1{margin:0;text-align:center;font-family:"Nanum Pen Script","Apple SD Gothic Neo",cursive;font-weight:400;font-size:33px;line-height:1.1;color:var(--pen);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header.brand{grid-template-columns:1fr 48px;padding-left:16px}
+header.brand h1{text-align:left;display:flex;align-items:center;gap:8px;font-size:38px}
+header.brand .logo{width:54px;height:auto}
+.iconbtn{width:48px;height:44px;border:0;background:none;display:flex;align-items:center;justify-content:center;cursor:pointer;color:var(--pen);font-size:26px}
+/* 카드·폼 (노트 줄처럼) */
+.card{margin:4px 16px 14px;padding:0;background:none;border:0}
+.card.empty{color:var(--sub);text-align:center;padding:20px 8px;font-family:"Nanum Pen Script",cursive;font-size:22px}
+.card.note{background:var(--soft);border-radius:14px 18px 12px 20px;padding:12px 14px;color:#2d4632;font-size:13.5px}
+.notice{margin:6px 16px 0;padding:8px 12px;border-radius:12px;background:#fff8d6;color:var(--yink);font-size:13px}
+h2.sec{font-family:"Nanum Pen Script",cursive;font-weight:400;font-size:28px;color:var(--pen);margin:18px 16px 6px}
+.lbl{font-family:"Nanum Pen Script",cursive;font-size:23px;color:var(--pen);margin:6px 0 4px;font-weight:400}
+.lbl small,small{font-family:"Pretendard",-apple-system,"Apple SD Gothic Neo",sans-serif;font-size:12.5px;color:var(--sub);font-weight:400}
+.frow{display:grid;grid-template-columns:92px minmax(0,1fr);align-items:center;gap:10px;padding:9px 0;border-bottom:1px solid var(--line)}
+.frow>.k{font-family:"Nanum Pen Script",cursive;font-size:23px;color:var(--pen);line-height:1.15;white-space:nowrap}
+.frow.top{align-items:start}.frow.top>.k{padding-top:6px}
 .fld{margin-bottom:12px}.fld:last-child{margin-bottom:0}
-.two{display:grid;grid-template-columns:minmax(0,1fr) 112px;gap:8px;align-items:center}
+.two{display:grid;grid-template-columns:minmax(0,1fr) 104px;gap:10px;align-items:center}
 .row2{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:10px}
-input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea{width:100%;min-width:0;border:1px solid var(--line);border-radius:9px;padding:9px 11px;background:#fff;font-size:16px;outline:none;-webkit-appearance:none;appearance:none}
-select{background-image:linear-gradient(45deg,transparent 50%,#555 50%),linear-gradient(135deg,#555 50%,transparent 50%);background-position:calc(100% - 16px) 50%,calc(100% - 11px) 50%;background-size:5px 5px;background-repeat:no-repeat;padding-right:30px}
-input:focus,select:focus,textarea:focus{border-color:var(--green2)}
-textarea{resize:vertical}
-.unit{position:relative}.unit input{padding-right:38px}.unit span{position:absolute;right:11px;top:50%;transform:translateY(-50%);color:var(--sub);font-size:14px;pointer-events:none}
+input:not([type=checkbox]):not([type=radio]):not([type=file]),select,textarea{width:100%;min-width:0;border:0;border-bottom:1.5px solid #d3dad3;border-radius:0;padding:8px 2px;background:transparent;font-size:16px;outline:none;-webkit-appearance:none;appearance:none}
+select{background-image:linear-gradient(45deg,transparent 50%,var(--pen) 50%),linear-gradient(135deg,var(--pen) 50%,transparent 50%);background-position:calc(100% - 12px) 50%,calc(100% - 7px) 50%;background-size:5px 5px;background-repeat:no-repeat;padding-right:24px}
+input:focus,select:focus,textarea:focus{border-bottom-color:var(--pen)}
+textarea{resize:vertical;border:1.5px solid #d3dad3;border-radius:10px;padding:8px 10px}
+textarea.ruled{font-family:"Nanum Pen Script",cursive;font-size:25px;line-height:36px;padding:0 2px;border:0;border-radius:0;background:repeating-linear-gradient(transparent 0 35px,var(--rule) 35px 36px);color:var(--pen)}
+.unit{position:relative}.unit input{padding-right:30px}.unit span{position:absolute;right:2px;top:50%;transform:translateY(-50%);color:var(--sub);font-size:14px;pointer-events:none}
 .hint{font-size:12.5px;color:var(--sub);margin-top:4px}
 .hint.warn{color:#a66300}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
-.chip{display:inline-flex;align-items:center;gap:3px;border:1px solid var(--line);background:#fff;border-radius:8px;padding:7px 11px;font-size:14px;cursor:pointer;user-select:none}
+.chip{display:inline-flex;align-items:center;gap:3px;border:1.5px solid var(--line);background:#fff;border-radius:16px 18px 15px 19px;padding:6px 11px;font-size:14px;cursor:pointer;user-select:none}
 .chip input{position:absolute;opacity:0;pointer-events:none;width:0;height:0}
-.chip:has(input:checked),.chip.on{background:var(--green);border-color:var(--green);color:#fff;font-weight:600}
+.chip:has(input:checked),.chip.on{background:var(--pen);border-color:var(--pen);color:#fff;font-weight:600}
 .chip.check:has(input:checked)::before{content:'✓';font-weight:700}
-.chip.add{border-style:dashed;color:var(--green)}
-.chip.sm{padding:5px 9px;font-size:13px}
-.past{background:var(--gray);border-radius:8px;padding:8px 11px;font-size:13.5px;display:flex;gap:12px;margin-top:10px}
-.past b{font-weight:600;color:var(--sub);flex:none}
-.noteRow{margin-top:4px}
-.badge{display:inline-block;font-size:11.5px;font-weight:700;padding:2px 7px;border-radius:5px;background:var(--gray);color:var(--sub);vertical-align:middle}
+.chip.add{border-style:dashed;color:var(--pen)}
+.chip.sm{padding:4px 9px;font-size:13px}
+.past{font-family:"Nanum Pen Script",cursive;font-size:21px;color:#9aa19c;padding:8px 2px 0;line-height:1.2}
+.past small{font-size:11.5px}
+.noteRow{border-bottom:1px solid var(--line);padding-bottom:6px}
+.noteRow .nk{font-family:"Nanum Pen Script",cursive;font-size:24px;color:var(--pen);padding-top:8px;display:flex;align-items:center;gap:8px}
+.badge{display:inline-block;font-size:11.5px;font-weight:700;padding:2px 8px;border-radius:9px 11px 8px 12px;background:#eef1ee;color:var(--sub);vertical-align:middle}
 .badge.del{background:#fbe9e7;color:var(--danger)}
-.b-field{background:var(--green);color:#fff}.b-screen{background:var(--navy);color:#fff}.b-practice{background:var(--yellow);color:var(--yink)}
-.btn{border:1px solid var(--line);background:#fff;border-radius:10px;padding:11px 14px;font-size:15px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:4px}
-.btn.primary{background:var(--green);border-color:var(--green);color:#fff}
+.b-field,.tag.t-field,.mini-tag.t-field{background:var(--pen);color:#fff}.b-screen,.tag.t-screen,.mini-tag.t-screen{background:var(--blue);color:#fff}.b-practice,.tag.t-practice,.mini-tag.t-practice{background:var(--yellow);color:var(--yink)}
+.btn{border:1.5px solid var(--pen);background:#fff;color:var(--pen);border-radius:14px 17px 13px 18px;padding:10px 14px;font-size:15px;font-weight:700;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:4px}
+.btn.primary{background:var(--pen);color:#fff}
 .btn.ghost{background:none;border-color:transparent}
-.btn.danger{color:var(--danger)}
-.btn.sm{padding:7px 11px;font-size:13.5px;border-radius:8px}
-.btn.pill{border-radius:999px;padding:13px 22px;font-size:17px}
-.btn:disabled{opacity:.4}
-.savebar{display:flex;gap:8px;margin:14px 12px}.savebar .btn{flex:1}
+.btn.danger{color:var(--danger);border-color:transparent}
+.btn.sm{padding:5px 11px;font-size:13px;border-width:1.2px}
+.btn:disabled{opacity:.35}
+.savebar{display:flex;gap:8px;margin:12px 16px}.savebar .btn{flex:1}
 .savebar.col{flex-direction:column}
-.big-save{display:block;width:calc(100% - 24px);margin:14px 12px;padding:14px;font-size:17px;border-radius:12px}
-/* 하단 탭·추가 버튼 */
-nav.tabs{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1px solid var(--line);z-index:9;padding-bottom:env(safe-area-inset-bottom)}
+.big-save{display:block;width:calc(100% - 32px);margin:16px;padding:10px;font-family:"Nanum Pen Script",cursive;font-weight:400;font-size:30px;border-radius:20px 26px 18px 28px/26px 18px 28px 20px}
+/* 하단 탭: 글자만 */
+nav.tabs{position:fixed;bottom:0;left:0;right:0;background:#fff;border-top:1.5px solid var(--pen);z-index:9;padding-bottom:env(safe-area-inset-bottom)}
 nav.tabs .in{display:flex;max-width:560px;margin:0 auto}
-nav.tabs button{flex:1;border:0;background:none;padding:8px 0 9px;font-size:12px;color:var(--sub);cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:2px}
-nav.tabs button.on{color:var(--green);font-weight:800}
-nav.tabs button.on svg.i{stroke-width:2.3}
-.fab{position:fixed;right:max(16px,calc(50% - 264px));bottom:calc(76px + env(safe-area-inset-bottom));width:58px;height:58px;border-radius:29px;border:0;background:var(--green);color:#fff;font-size:34px;line-height:1;box-shadow:0 5px 14px rgba(15,77,36,.35);z-index:10;cursor:pointer}
-.sheetbg{position:fixed;inset:0;background:rgba(0,0,0,.38);z-index:20;display:flex;align-items:flex-end;justify-content:center}
+nav.tabs button{flex:1;border:0;background:none;padding:10px 0 12px;font-family:"Nanum Pen Script",cursive;font-size:23px;color:var(--sub);cursor:pointer;position:relative}
+nav.tabs button+button::before{content:'';position:absolute;left:0;top:32%;height:36%;width:1px;background:var(--faint)}
+nav.tabs button.on{color:var(--pen)}
+.fab{position:fixed;right:max(18px,calc(50% - 262px));bottom:calc(80px + env(safe-area-inset-bottom));width:60px;height:60px;border-radius:30px;border:2.4px solid var(--pen);background:#fff;color:var(--pen);font-size:36px;line-height:1;z-index:10;cursor:pointer;box-shadow:0 3px 10px rgba(28,90,44,.18)}
+.fab::after{content:'';position:absolute;right:-16px;top:-16px;width:20px;height:20px;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cg stroke='%231c5a2c' stroke-width='2' stroke-linecap='round'%3E%3Cpath d='M4 12l-3 3M9 9l1-5M12 13l5-2'/%3E%3C/g%3E%3C/svg%3E") no-repeat center/contain}
+.sheetbg{position:fixed;inset:0;background:rgba(0,0,0,.32);z-index:20;display:flex;align-items:flex-end;justify-content:center}
 .sheetbg.center{align-items:center;z-index:40}
-.sheet{background:#fff;width:100%;max-width:560px;border-radius:18px 18px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
-.sheet h3{margin:0 0 12px;font-size:16px}
-.sheet .opt{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:1px solid var(--line);background:#fff;border-radius:12px;padding:13px;margin-bottom:8px;font-size:15.5px;font-weight:700;cursor:pointer}
+.sheet{background:#fff;width:100%;max-width:560px;border-radius:22px 22px 0 0;padding:18px 16px calc(18px + env(safe-area-inset-bottom))}
+.sheet h3{margin:0 0 10px;font-family:"Nanum Pen Script",cursive;font-weight:400;font-size:28px;color:var(--pen)}
+.sheet .opt{display:flex;align-items:center;gap:12px;width:100%;text-align:left;border:0;border-bottom:1px solid var(--line);background:#fff;padding:12px 4px;font-size:15.5px;font-weight:700;cursor:pointer}
 .sheet .opt small{display:block;font-weight:400}
-.dlg{background:#fff;border-radius:16px;padding:18px;width:calc(100% - 40px);max-width:400px}
+.dlg{background:#fff;border-radius:18px;padding:18px;width:calc(100% - 40px);max-width:400px}
 .dlg p{margin:0;font-size:15.5px}
 .viewer{position:fixed;inset:0;background:rgba(0,0,0,.92);z-index:50;display:flex;align-items:center;justify-content:center}
 .viewer img{max-width:100%;max-height:100%;object-fit:contain}
 .viewer button{position:absolute;top:calc(12px + env(safe-area-inset-top));right:12px;width:44px;height:44px;border-radius:22px;border:0;background:rgba(255,255,255,.2);color:#fff;font-size:24px}
 /* 달력 */
-.calnav{display:flex;align-items:center;gap:4px;padding:12px 8px 6px}
-.calnav b{font-size:19px;font-weight:800;min-width:128px;text-align:center}
-.calnav .iconbtn{width:36px;font-size:24px}
-.seg{display:flex;background:var(--gray);border-radius:8px;padding:2px;gap:2px;margin-left:auto}
-.seg button{border:0;background:none;border-radius:6px;padding:6px 14px;font-size:13.5px;cursor:pointer;color:var(--sub)}
-.seg button.on{background:var(--green);color:#fff;font-weight:700}
-.seg.full{margin:0 0 8px;width:100%}.seg.full button{flex:1;padding:8px 0}
-.calwrap{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px;align-items:start;margin:0 12px}
-.mgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden}
-.mgrid .dow{text-align:center;font-weight:700;font-size:13px;padding:7px 0;background:var(--bg);border-bottom:1px solid var(--line)}
-.mgrid .cell{border:0;border-right:1px solid var(--line);border-bottom:1px solid var(--line);background:#fff;height:40px;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
-.mgrid .cell:nth-child(7n){border-right:0}
-.mgrid .cell span{min-width:30px;height:26px;border-radius:6px;display:flex;align-items:center;justify-content:center;font-size:14px}
-.mgrid .cell.t-field span{background:var(--green);color:#fff;font-weight:800}
-.mgrid .cell.t-screen span{background:var(--navy);color:#fff;font-weight:800}
-.mgrid .cell.t-practice span{background:var(--yellow);color:var(--yink);font-weight:800}
-.mgrid .cell.today span{box-shadow:0 0 0 2px var(--ink)}
-.mgrid .cell.sel{background:var(--gsoft)}
+.calhead{display:flex;align-items:flex-end;justify-content:space-between;padding:4px 16px 2px}
+.calhead .yr{font-family:"Nanum Pen Script",cursive;font-size:22px;line-height:1;margin-left:4px}
+.calhead .mo{display:flex;align-items:center;gap:2px}
+.calhead .mo .swoosh{font-family:"Nanum Pen Script",cursive;font-size:56px;line-height:.95;color:var(--pen)}
+.calhead .navb{border:0;background:none;color:var(--pen);font-size:26px;width:34px;height:40px;cursor:pointer}
+.modes{display:flex;align-items:center;gap:4px;font-family:"Nanum Pen Script",cursive;font-size:25px;color:var(--sub);padding-bottom:8px}
+.modes button{border:0;background:none;font:inherit;color:inherit;padding:2px 9px;cursor:pointer}
+.modes button.on{color:var(--pen);background:var(--hl);border-radius:42% 58% 46% 54%/56% 44% 58% 42%}
+.mgrid{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));margin:6px 14px 0}
+.mgrid .dow{font-family:"Nanum Pen Script",cursive;font-size:21px;text-align:center;padding-bottom:4px;border-bottom:1.5px solid var(--pen);margin-bottom:6px}
+.mgrid .cell{border:0;background:none;height:44px;display:flex;align-items:center;justify-content:center;cursor:pointer;padding:0}
+.mgrid .cell span{font-family:"Nanum Pen Script",cursive;font-size:25px;width:38px;height:34px;display:flex;align-items:center;justify-content:center;border-radius:42% 58% 46% 54%/56% 44% 58% 42%}
+.mgrid .cell.t-field span{background:var(--pen);color:#fff;transform:rotate(-3deg)}
+.mgrid .cell.t-screen span{background:var(--blue);color:#fff;transform:rotate(2deg)}
+.mgrid .cell.t-practice span{background:var(--yellow);color:var(--yink);transform:rotate(-2deg)}
+.mgrid .cell.sel span{box-shadow:0 0 0 2.5px var(--hl),0 0 0 4px var(--pen2)}
+.mgrid .cell.today span{text-decoration:underline;text-decoration-thickness:2px;text-underline-offset:3px}
 .mgrid .cell.empty{cursor:default}
-.legend{display:flex;flex-direction:column;gap:8px;font-size:13px;padding-top:34px}
+.legend{display:flex;gap:16px;flex-wrap:wrap;font-family:"Nanum Pen Script",cursive;font-size:21px;margin:10px 18px 0}
 .legend span{display:flex;align-items:center;gap:6px;white-space:nowrap}
-.legend.h{flex-direction:row;flex-wrap:wrap;gap:12px;padding:8px 2px 0}
-.sq{width:13px;height:13px;border-radius:3px;display:inline-block;flex:none}
-.t-field.sq,.dot.t-field{background:var(--green)}.t-screen.sq,.dot.t-screen{background:var(--navy)}.t-practice.sq,.dot.t-practice{background:#f0d65c}
-.range{text-align:center;font-weight:700;font-size:15.5px;margin:2px 0 10px}
-.wtable{width:calc(100% - 24px);margin:0 12px;border-collapse:separate;border-spacing:0;background:#fff;border:1px solid var(--line);border-radius:10px;overflow:hidden;table-layout:fixed}
-.wtable th,.wtable td{border-right:1px solid var(--line);border-bottom:1px solid var(--line);text-align:center;padding:0}
-.wtable tr>*:last-child{border-right:0}.wtable tr:last-child>*{border-bottom:0}
-.wtable th{background:var(--bg);font-size:12.5px;font-weight:700;padding:6px 0;cursor:pointer;line-height:1.3}
-.wtable th.corner{width:86px;cursor:default}
-.wtable th.t-field{background:var(--green);color:#fff}.wtable th.t-screen{background:var(--navy);color:#fff}.wtable th.t-practice{background:var(--yellow)}
-.wtable th.sel{box-shadow:inset 0 -3px 0 var(--ink)}
-.wtable td.cn{text-align:left;font-weight:700;font-size:12.5px;padding:10px 6px 10px 8px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.wtable td{height:40px;cursor:pointer}
-.dot{width:11px;height:11px;border-radius:6px;display:inline-block}
-/* 기록 목록 */
-.daytitle{font-size:16px;font-weight:800;margin:16px 16px 6px}
-.rec{display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;text-align:left;padding:10px 12px;cursor:pointer;border-bottom:1px solid var(--line)}
-.rec:last-child{border-bottom:0}
-.thumb{width:86px;height:56px;border-radius:7px;overflow:hidden;flex:none;display:flex;align-items:center;justify-content:center;background:var(--gsoft);color:var(--green)}
-.thumb.t-screen{background:#e3e8f2;color:var(--navy)}.thumb.t-practice{background:var(--ysoft);color:#9a7d00}
-.thumb img{width:100%;height:100%;object-fit:cover}
+.legend.h{margin:8px 2px 0}
+.sq{width:18px;height:15px;display:inline-block;flex:none;border-radius:42% 58% 46% 54%/56% 44% 58% 42%}
+.t-field.sq,.dot.t-field{background:var(--pen)}.t-screen.sq,.dot.t-screen{background:var(--blue)}.t-practice.sq,.dot.t-practice{background:#f2d24f}
+hr.pen{border:0;height:1.5px;background:var(--pen);margin:12px 16px 0;opacity:.85}
+.wtable{width:calc(100% - 28px);margin:8px 14px 0;border-collapse:collapse;table-layout:fixed}
+.wtable th{font-family:"Nanum Pen Script",cursive;font-weight:400;font-size:20px;line-height:1.05;padding:4px 0 6px;border-bottom:1.5px solid var(--pen);cursor:pointer}
+.wtable th b{display:inline-flex;align-items:center;justify-content:center;font-weight:400;min-width:30px;height:26px;margin-top:2px;border-radius:42% 58% 46% 54%/56% 44% 58% 42%}
+.wtable th.t-field b{background:var(--pen);color:#fff}.wtable th.t-screen b{background:var(--blue);color:#fff}.wtable th.t-practice b{background:var(--yellow)}
+.wtable th.sel b{box-shadow:0 0 0 2.5px var(--hl),0 0 0 4px var(--pen2)}
+.wtable th.corner{width:106px;cursor:default}
+.wtable td{text-align:center;height:42px;border-bottom:1px solid var(--line);cursor:pointer}
+.wtable td.cn{text-align:left;font-family:"Nanum Pen Script",cursive;font-size:21px;color:var(--pen);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:default;padding-left:2px}
+.dot{width:12px;height:12px;border-radius:6px;display:inline-block}
+.range{font-family:"Nanum Pen Script",cursive;font-size:23px;margin:2px 18px 0;color:var(--ink)}
+/* 기록 목록·인화 사진 */
+.daytitle{font-family:"Nanum Pen Script",cursive;font-size:31px;color:var(--pen);margin:16px 16px 4px}
+.rec{display:flex;align-items:center;gap:14px;width:100%;border:0;background:none;text-align:left;padding:12px 16px;cursor:pointer}
+.rec+.rec{border-top:1px solid var(--line)}
+.polaroid{position:relative;width:118px;height:94px;flex:none;background:#fff;padding:6px 6px 16px;box-shadow:0 1px 5px rgba(0,0,0,.2);transform:rotate(-2.5deg);display:block}
+.polaroid img{width:100%;height:100%;object-fit:cover;display:block}
+.polaroid .ph{display:block;width:100%;height:100%;background:var(--soft)}
+.tape{position:absolute;top:-7px;left:-12px;width:46px;height:16px;background:rgba(251,228,138,.78);transform:rotate(-30deg);z-index:1}
+.tag{flex:none;width:58px;height:44px;display:flex;align-items:center;justify-content:center;font-family:"Nanum Pen Script",cursive;font-size:22px;border-radius:42% 58% 46% 54%/56% 44% 58% 42%;transform:rotate(-3deg)}
+.mini-tag{font-size:11px;font-weight:700;padding:1px 6px;border-radius:7px 9px 6px 10px;margin-right:2px}
 .rec .it{flex:1;min-width:0}
-.rec .it .ln{display:flex;align-items:center;gap:6px;min-width:0}
-.rec .it b{font-size:15.5px;font-weight:800;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.rec .it small{display:block;margin-top:3px;font-size:13.5px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.chev{color:var(--sub);font-size:20px}
-.list{padding:0;overflow:hidden}
-.item{display:flex;align-items:center;gap:12px;width:100%;border:0;background:none;text-align:left;padding:13px 14px;cursor:pointer;border-bottom:1px solid var(--line)}
-.item:last-child{border-bottom:0}
-.item .it{flex:1;min-width:0}.item .it b{display:block;font-weight:700}.item .it small{display:block}
-.livecard{display:flex;align-items:center;gap:12px}
-.livecard .it{flex:1;min-width:0}.livecard b{font-size:16px;font-weight:800;display:block}
-/* 사진 */
-.photos{display:flex;gap:10px;align-items:center}
-.pbox{position:relative;width:116px;height:78px;border-radius:8px;overflow:hidden;flex:none;background:var(--gray)}
-.pbox img{width:100%;height:100%;object-fit:cover;cursor:pointer}
-.pbox .x{position:absolute;top:4px;right:4px;width:24px;height:24px;border-radius:12px;border:0;background:rgba(0,0,0,.6);color:#fff;font-size:15px;line-height:24px;padding:0;cursor:pointer}
-.padd{width:116px;height:78px;border:1.5px dashed #c9c5ba;border-radius:8px;background:#fff;color:var(--sub);font-size:14px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px}
-/* 클럽 느낌 타임라인 */
-.tl{position:relative;padding-left:22px}
-.tl::before{content:'';position:absolute;left:5px;top:10px;bottom:10px;width:1.5px;background:var(--line)}
-.tli{position:relative;padding:12px 0;border-bottom:1px solid var(--line)}
-.tli:last-child{border-bottom:0}
-.tli::before{content:'';position:absolute;left:-21px;top:19px;width:10px;height:10px;border-radius:5px;background:var(--green2)}
-.tli .hd{display:flex;align-items:center;gap:8px}
-.tli .hd b{flex:1;font-size:15.5px;font-weight:800}
-.tli .pl{font-size:13px;color:var(--sub);margin:1px 0 4px}
-.tli .txt{white-space:pre-wrap}
-.tli .acts{margin-top:6px}
-.tli.hid::before{background:#c9c5ba}
-.morebtn{display:block;width:100%;border:0;background:var(--gray);border-radius:10px;padding:12px;font-weight:700;cursor:pointer}
+.rec .place{display:inline;font-family:"Nanum Pen Script",cursive;font-weight:400;font-size:28px;color:var(--pen);line-height:1.15}
+.rec .it small{display:block;margin-top:4px;font-size:13px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.chev{color:var(--pen);font-size:22px}
+.list{padding:0}
+.item{display:flex;align-items:center;gap:12px;width:100%;border:0;border-bottom:1px solid var(--line);background:none;text-align:left;padding:12px 2px;cursor:pointer}
+.item .it{flex:1;min-width:0}.item .it b{display:block;font-family:"Nanum Pen Script",cursive;font-weight:400;font-size:26px;color:var(--pen);line-height:1.15}.item .it small{display:block}
+.item img.ci{width:54px;height:54px;object-fit:contain;flex:none}
+.livecard{display:flex;align-items:center;gap:12px;border:1.5px dashed var(--pen2);border-radius:16px 20px 14px 22px;padding:12px}
+.livecard .it{flex:1;min-width:0}.livecard b{font-family:"Nanum Pen Script",cursive;font-weight:400;font-size:27px;color:var(--pen);display:block;line-height:1.1}
+/* 사진 넣기 */
+.photos{display:flex;gap:14px;align-items:center;padding:6px 0}
+.pbox{position:relative;width:120px;height:96px;flex:none;background:#fff;padding:6px 6px 16px;box-shadow:0 1px 5px rgba(0,0,0,.2);transform:rotate(-2deg)}
+.pbox img{width:100%;height:100%;object-fit:cover;cursor:pointer;display:block}
+.pbox .x{position:absolute;top:-8px;right:-8px;width:26px;height:26px;border-radius:13px;border:0;background:var(--pen);color:#fff;font-size:15px;line-height:26px;padding:0;cursor:pointer;z-index:2}
+.padd{width:108px;height:80px;border:1.8px dashed var(--faint);border-radius:12px 16px 10px 18px;background:#fff;color:var(--pen);font-family:"Nanum Pen Script",cursive;font-size:22px;cursor:pointer;display:flex;align-items:center;justify-content:center;gap:4px}
+/* 오늘 기억할 것 */
+.remind{margin:8px 16px 4px;padding:10px 14px 12px;border:1.6px dashed var(--pen2);border-radius:14px 20px 12px 22px}
+.remind .rt{font-family:"Nanum Pen Script",cursive;font-size:25px;color:var(--pen)}
+.remind .ri{font-family:"Nanum Pen Script",cursive;font-size:23px;line-height:1.25;margin-top:6px;color:var(--ink)}
+.remind .ri b{font-weight:400;color:var(--pen)}
+.remind .ri small{font-size:11.5px;margin-left:4px}
+/* 클럽별 */
+.clubhead{display:flex;align-items:center;justify-content:space-between;padding:0 16px}
+.clubhead h2{margin:0;font-family:"Nanum Pen Script",cursive;font-weight:400;font-size:52px;color:var(--pen);line-height:1}
+.clubhead img{width:112px;height:112px;object-fit:contain}
+.nitem{padding:14px 0;border-bottom:1px solid var(--line)}
+.nitem .meta{display:flex;align-items:center;gap:8px;font-size:14px}
+.nitem .meta .bar{width:1px;height:14px;background:var(--faint)}
+.nitem .meta .sp{flex:1}
+.nitem .txt{font-family:"Nanum Pen Script",cursive;font-size:31px;color:var(--pen);line-height:1.22;margin-top:6px;white-space:pre-wrap}
+.nitem .acts{margin-top:6px}
+.nitem.hid .txt{color:#9aa19c}
+.morebtn{display:block;margin:10px auto;border:0;background:none;font-family:"Nanum Pen Script",cursive;font-size:25px;color:var(--pen);cursor:pointer}
 /* 실시간 라운딩 */
-.livehead{margin:12px;border-radius:12px;background:#15294b;color:#fff;display:flex;align-items:center;justify-content:space-around;padding:14px 8px;font-size:16px;font-weight:700}
-.livehead .hn{font-size:30px;font-weight:800}
-.livehead .sep{width:1px;align-self:stretch;background:rgba(255,255,255,.25)}
-.livehead .tp{background:#f5d04c;color:#3a2f00;border-radius:6px;padding:1px 7px;margin-left:4px}
-.stepper{display:flex;align-items:center;justify-content:center;gap:34px;margin:4px 0}
-.stepper button.pm{width:68px;height:68px;border-radius:34px;border:0;background:var(--gsoft);font-size:34px;cursor:pointer;color:var(--ink)}
-.stepper .val{min-width:84px;text-align:center;font-size:84px;line-height:1;font-weight:800;color:var(--green);border:0;background:none;cursor:pointer}
-.mini{display:flex;align-items:center;gap:22px;justify-content:center}
-.mini button.pm{width:38px;height:38px;border-radius:19px;border:1px solid var(--line);background:#fff;font-size:20px;cursor:pointer}
-.mini .val{min-width:30px;text-align:center;font-size:22px;font-weight:800;border:0;background:none;cursor:pointer}
-.savedrow{display:flex;align-items:center;gap:8px;margin:14px 12px}
-.savedrow .ok{flex:1;display:flex;align-items:center;gap:6px;font-size:14px;color:var(--sub)}
-.savedrow .ok i{width:20px;height:20px;border-radius:10px;background:#2e8b57;color:#fff;font-style:normal;font-size:12px;display:flex;align-items:center;justify-content:center}
+.livetitle{text-align:center;margin:0}
+.holebig{text-align:center;color:var(--pen);margin-top:6px;line-height:1}
+.holebig b{font-size:66px;font-weight:900;letter-spacing:-2px}
+.holebig span{font-family:"Nanum Pen Script",cursive;font-size:46px;margin-left:4px}
+.parpill{display:block;width:max-content;margin:8px auto 0;background:var(--yellow);padding:3px 18px;border-radius:42% 58% 46% 54%/56% 44% 58% 42%;font-weight:800;font-size:20px;color:var(--pen)}
+.cum{text-align:center;font-size:18px;font-weight:700;border-top:1.8px solid var(--pen);border-bottom:1px solid var(--line);margin:12px 34px 4px;padding:8px 0}
+.parset{display:flex;justify-content:center;gap:6px;margin-top:8px}
+.stepper{display:flex;align-items:center;justify-content:center;gap:28px;margin:8px 0 0}
+.stepper button.pm{width:66px;height:66px;border-radius:33px;border:2.4px solid var(--pen);background:#fff;font-size:34px;cursor:pointer;color:var(--pen);font-weight:600}
+.stepper .val{min-width:96px;text-align:center;font-size:104px;line-height:1.05;font-weight:900;color:var(--pen);border:0;background:linear-gradient(176deg,transparent 82%,var(--hl) 82%,var(--hl) 96%,transparent 96%);cursor:pointer;padding:0 6px}
+.mini{display:flex;align-items:center;gap:18px;justify-content:flex-end}
+.mini button.pm{width:36px;height:36px;border-radius:18px;border:1.6px solid var(--pen);background:#fff;font-size:20px;color:var(--pen);cursor:pointer}
+.mini .val{min-width:28px;text-align:center;font-size:24px;font-weight:800;border:0;background:none;cursor:pointer}
+.saved{text-align:center;font-family:"Nanum Pen Script",cursive;font-size:23px;color:var(--pen);margin:14px 0 4px}
+.navrow{display:flex;gap:10px;margin:6px 16px}
+.navrow .prev{flex:none}
+.navrow .next{flex:1;font-family:"Nanum Pen Script",cursive;font-weight:400;font-size:30px;padding:6px;border-radius:20px 26px 18px 28px/26px 18px 28px 20px}
 .holegrid{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:4px}
-.hg{border:1px solid var(--line);background:#fff;border-radius:7px;padding:3px 0;display:flex;flex-direction:column;align-items:center;cursor:pointer}
+.hg{border:1.2px solid var(--line);background:#fff;border-radius:8px 10px 7px 11px;padding:3px 0;display:flex;flex-direction:column;align-items:center;cursor:pointer}
 .hg small{font-size:10.5px}.hg b{font-size:15px}
-.hg.miss b{color:#c3c0b6}
-.hg.cur{border-color:var(--green);box-shadow:inset 0 0 0 1.5px var(--green)}
+.hg.miss b{color:#c3c8c3}
+.hg.cur{border-color:var(--pen);box-shadow:inset 0 0 0 1.4px var(--pen)}
 .shot{display:flex;align-items:center;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}
 .x{border:0;background:none;font-size:18px;color:var(--sub);cursor:pointer}
 .shotadd{display:grid;grid-template-columns:1fr 1fr;gap:6px;margin-top:8px}
-details summary{cursor:pointer;font-weight:700;font-size:14.5px;padding:2px 0}
+details summary{cursor:pointer;font-family:"Nanum Pen Script",cursive;font-size:23px;color:var(--pen);padding:4px 0}
 table.holes{width:100%;border-collapse:collapse;font-size:12.5px;margin:8px 0;text-align:center;table-layout:fixed}
-table.holes th,table.holes td{border:1px solid var(--line);padding:4px 0}
-table.holes th{background:var(--bg);font-weight:700;width:38px}
-table.holes td.miss{color:#c3c0b6}
-.bigscore{font-size:28px;font-weight:800}
+table.holes th,table.holes td{border-bottom:1px solid var(--line);padding:5px 0}
+table.holes th{font-weight:700;width:38px;color:var(--pen)}
+table.holes td.miss{color:#c3c8c3}
+.bigscore{font-size:34px;font-weight:900;color:var(--pen)}
 /* 통계 */
-.tiles{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
-.tiles div{border-radius:10px;padding:10px;text-align:center;font-weight:700}
-.tiles div b{display:block;font-size:30px;font-weight:800;line-height:1.15}
-.tiles .g{background:var(--gsoft)}.tiles .y{background:var(--ysoft)}
-.filters{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-bottom:8px}
-.filters select{padding:7px 28px 7px 10px;font-size:14px}
-.mrow{display:flex;align-items:center;gap:8px;margin:6px 0;font-size:13px}
-.mrow .ml{width:40px;color:var(--sub)}
-.mrow .bar{flex:1;display:flex;height:16px;border-radius:4px;overflow:hidden;background:var(--bg)}
-.mrow .bar i{display:block;height:100%}
-.mrow .n{width:26px;text-align:right}
+.stabs{display:flex;gap:2px;justify-content:center;flex-wrap:nowrap;font-family:"Nanum Pen Script",cursive;font-size:24px;margin:2px 8px 4px}
+.stabs button{border:0;background:none;font:inherit;color:var(--sub);padding:2px 7px;cursor:pointer;white-space:nowrap}
+.stabs button.on{color:var(--pen);background:var(--hl);border-radius:42% 58% 46% 54%/56% 44% 58% 42%}
+.seg{display:flex;gap:2px;margin:0 0 6px;font-family:"Nanum Pen Script",cursive;font-size:22px}
+.seg button{flex:1;border:0;border-bottom:1.5px solid var(--line);background:none;padding:4px 0;cursor:pointer;color:var(--sub);font:inherit}
+.seg button.on{color:var(--pen);border-bottom:2.4px solid var(--pen)}
+.seg.full{width:100%}
+.paper{background-color:#fff;background-image:linear-gradient(#edf2ec 1px,transparent 1px),linear-gradient(90deg,#edf2ec 1px,transparent 1px);background-size:17px 17px;border:1px solid #e3e9e2;padding:4px 2px 0}
+.tiles{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+.tiles div{text-align:center;font-family:"Nanum Pen Script",cursive;font-size:23px;color:var(--pen)}
+.tiles div b{display:block;font-family:"Pretendard",-apple-system,"Apple SD Gothic Neo",sans-serif;font-size:34px;font-weight:900;line-height:1.1;color:var(--ink)}
+.tiles .g b{background:linear-gradient(176deg,transparent 60%,var(--hl) 60%,var(--hl) 92%,transparent 92%);display:inline-block;padding:0 8px}
+.tiles .y b{background:linear-gradient(176deg,transparent 60%,var(--yellow) 60%,var(--yellow) 92%,transparent 92%);display:inline-block;padding:0 8px}
+.filters{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-bottom:8px}
+.filters select{font-size:14px}
+.mrow{display:flex;align-items:center;gap:8px;margin:7px 0;font-size:13px}
+.mrow .ml{width:44px;font-family:"Nanum Pen Script",cursive;font-size:21px;color:var(--pen)}
+.mrow .bar{flex:1;display:flex;height:16px;overflow:hidden}
+.mrow .bar i{display:block;height:100%;border-radius:0}
+.mrow .bar i:first-child{border-radius:6px 0 0 7px}.mrow .bar i:last-child{border-radius:0 7px 6px 0}
+.mrow .bar i:only-child{border-radius:6px 8px 7px 9px}
+.mrow .n{width:auto;min-width:28px;text-align:right;font-weight:700}
+.bigmsg{font-family:"Nanum Pen Script",cursive;font-size:27px;color:var(--pen);line-height:1.25;margin:8px 0}
+.arow{display:grid;grid-template-columns:62px minmax(0,1fr) auto;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid var(--line);font-size:13.5px}
+.arow .ak{font-weight:800;font-size:16px}
+.arow .ab{height:14px;background:var(--hl);border-radius:6px 8px 7px 9px}
+.arow .ab.best{background:var(--pen2)}
+.rival{padding:12px 0;border-bottom:1px solid var(--line)}
+.rival .nm{font-family:"Nanum Pen Script",cursive;font-size:28px;color:var(--pen);line-height:1.1}
+.rival .rs{font-size:14px;margin-top:2px}
+.rival .wl{display:flex;height:10px;margin-top:6px;border-radius:5px;overflow:hidden;background:var(--line)}
+.rival .wl i{display:block;height:100%}
+.hwgrid{display:grid;grid-template-columns:repeat(9,minmax(0,1fr));gap:4px;margin:6px 0 10px}
+.hwgrid div{text-align:center;border-radius:8px 10px 7px 11px;padding:4px 0;font-size:12px;background:#f5f7f4}
+.hwgrid div b{display:block;font-size:14px}
+.hwgrid .w3{background:var(--warm)}.hwgrid .w2{background:var(--yellow)}.hwgrid .w0{background:var(--hl)}
+/* 리포트 카드 */
+.report{margin:4px 16px;padding:18px 16px 14px;border:1.5px solid var(--line);border-radius:6px;box-shadow:0 2px 10px rgba(0,0,0,.06);background:#fff}
+.report .rtitle{font-family:"Nanum Pen Script",cursive;font-size:40px;color:var(--pen);line-height:1}
+.report .rsub{font-size:13.5px;color:var(--sub);margin-top:6px}
+.report .rmain{display:flex;align-items:center;gap:14px;margin-top:16px}
+.report .rscore{flex:1}
+.report .rscore .lab{font-family:"Nanum Pen Script",cursive;font-size:24px;color:var(--pen)}
+.report .rscore b{display:block;font-size:72px;font-weight:900;line-height:1;color:var(--ink);letter-spacing:-2px}
+.report .rscore .tp{display:inline-block;margin-top:6px;font-weight:800;font-size:20px;color:var(--pen)}
+.report .rgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-top:16px;padding-top:12px;border-top:1.8px solid var(--pen);text-align:center}
+.report .rgrid div{font-family:"Nanum Pen Script",cursive;font-size:20px;color:var(--pen);white-space:nowrap;min-width:0}
+.report .rgrid b{display:block;font-family:"Pretendard",-apple-system,"Apple SD Gothic Neo",sans-serif;font-size:26px;font-weight:900;color:var(--ink)}
+.report .rgrid small{display:block;font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.report .rfoot{display:flex;align-items:center;justify-content:flex-end;gap:6px;margin-top:14px;font-family:"Nanum Pen Script",cursive;font-size:22px;color:var(--sub)}
+.report .rfoot img{width:30px}
 .mitem{display:flex;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--line)}
-.mitem:last-child{border-bottom:0}
-.mitem .nm{flex:1;cursor:pointer}.mitem .nm small{display:block}
+.mitem .nm{flex:1;cursor:pointer}.mitem .nm b{font-family:"Nanum Pen Script",cursive;font-weight:400;font-size:25px;color:var(--pen)}.mitem .nm small{display:block}
 .mitem.off .nm{opacity:.45}
-.ord{border:1px solid var(--line);background:#fff;border-radius:8px;width:34px;height:34px;cursor:pointer}
-#toast{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(27,34,29,.93);color:#fff;padding:10px 16px;border-radius:999px;font-size:14px;z-index:60;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90%;text-align:center}
+.ord{border:1.2px solid var(--line);background:#fff;border-radius:8px;width:34px;height:34px;cursor:pointer;color:var(--pen)}
+.bkbar{display:flex;align-items:center;gap:6px;margin:6px 16px 0;padding:6px 6px 6px 12px;border-radius:14px 18px 12px 20px;background:var(--soft);font-size:13.5px;font-weight:600}
+.bkbar span{flex:1}
+#toast{position:fixed;left:50%;bottom:calc(150px + env(safe-area-inset-bottom));transform:translateX(-50%);background:rgba(28,90,44,.95);color:#fff;padding:10px 16px;border-radius:999px;font-size:14px;z-index:60;opacity:0;transition:opacity .2s;pointer-events:none;max-width:90%;text-align:center}
 #toast.show{opacity:1}
 [hidden]{display:none!important}
 </style>
@@ -223,7 +283,7 @@ table.holes td.miss{color:#c3c0b6}
 'use strict';
 /* ===== 기본 상수 ===== */
 const APP_NAME = '그린노트';
-const APP_VERSION = '2.1.1';
+const APP_VERSION = '3.0.0';
 const SCHEMA = 2;
 const KEY = 'golfLog.db.v1', LIVE_KEY = 'golfLog.live.v1';
 const PLACE_TYPES = {practice:'연습장', screen:'스크린', golf:'골프장'};
@@ -240,6 +300,7 @@ const DOW = ['일','월','화','수','목','금','토'];
 
 /* ===== 아이콘 ===== */
 const IC = {
+  back:'<svg class="i" viewBox="0 0 24 24"><path d="M20 12H5M11 6l-6 6 6 6"/></svg>',
   pencil:'<svg class="i" viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z"/><path d="M13.5 6.5l4 4"/></svg>',
   club:'<svg class="i" viewBox="0 0 24 24"><path d="M8 3l6.4 14.2"/><path d="M14.4 17.2c.9 1.9 2.4 2.8 4.6 2.8h1v-2.3c-1.6 0-2.9-.6-3.7-1.9z"/></svg>',
   bars:'<svg class="i" viewBox="0 0 24 24"><path d="M5 20v-7M10 20V5M15 20v-9M20 20V8"/></svg>',
@@ -359,6 +420,9 @@ const dataToBlob = async u => (await fetch(u)).blob();
 const placeName = id => byId(db.places, id)?.name || '(장소 미지정)';
 const clubName = id => byId(db.clubs, id)?.name || '(클럽)';
 const gameName = id => byId(db.gameTypes, id)?.name || '';
+const playerName = id => byId(db.players, id)?.name || '(동반자)';
+const CLUB_IMG = {'드라이버':'driver','우드':'wood','유틸':'utility','아이언':'iron','웨지':'wedge','퍼터':'putter'};
+const clubImg = c => `assets/club-${CLUB_IMG[c?.type] || 'iron'}.png`;
 function upsert(list, rec){ const i = list.findIndex(x => x.id === rec.id); if (i >= 0) list[i] = rec; else list.push(rec); }
 function recDate(type, r){ return type === 'practice' ? r.date : type === 'screen' ? r.startedAt : r.teeOffAt; }
 function lastUsedPlace(kind){
@@ -417,14 +481,15 @@ function render(){
   const s = cur();
   let html = (VIEWS[s.v] || VIEWS.home)(s);
   const root = stack[0].v;
-  html += `<nav class="tabs"><div class="in">${[['home','기록 입력',IC.pencil],['clubs','클럽별',IC.club],['stats','통계',IC.bars],['settings','설정',IC.gear]].map(([k, l, i]) => `<button class="${root === k ? 'on' : ''}" data-a="tab" data-v="${k}">${i}<span>${l}</span></button>`).join('')}</div></nav>`;
-  if (stack.length === 1 && (root === 'home' || root === 'clubs')) html += `<button class="fab" data-a="fab" aria-label="기록 추가">+</button>`;
+  html += `<nav class="tabs"><div class="in">${[['home','기록 입력'],['clubs','클럽별'],['stats','통계'],['settings','설정']].map(([k, l]) => `<button class="${root === k ? 'on' : ''}" data-a="tab" data-v="${k}"><span class="${root === k ? 'swoosh' : ''}">${l}</span></button>`).join('')}</div></nav>`;
+  if (stack.length === 1 && root === 'home') html += `<button class="fab" data-a="fab" aria-label="기록 추가">+</button>`;
   $('#app').innerHTML = html;
   hydratePhotos();
 }
 
 /* ===== 공통 조각 ===== */
-function hdr(title, right = ''){ return `<header class="top">${stack.length > 1 ? '<button class="iconbtn" data-a="back" aria-label="뒤로">‹</button>' : '<span></span>'}<h1>${esc(title)}</h1>${right || '<span></span>'}</header>`; }
+function hdrRaw(html, right = ''){ return `<header class="top">${stack.length > 1 ? `<button class="iconbtn" data-a="back" aria-label="뒤로">${IC.back}</button>` : '<span></span>'}<h1>${html}</h1>${right || '<span></span>'}</header>`; }
+function hdr(title, right = ''){ return hdrRaw(esc(title), right); }
 const frow = (k, inner, top) => `<div class="frow${top ? ' top' : ''}"><div class="k">${k}</div><div>${inner}</div></div>`;
 const field = (label, inner) => `<div class="fld"><div class="lbl">${label}</div>${inner}</div>`;
 function chip(name, value, label, checked, group = '', cls = ''){
@@ -463,16 +528,16 @@ function playersBlock(sel, withScore = true){
 function readPlayers(o){ return arr(o.player).map(id => ({playerId: id, strokes: num(o['pscore_' + id])})); }
 function formVals(form){ const fd = new FormData(form); const o = {}; for (const [k, v] of fd.entries()){ if (v instanceof File) continue; if (o[k] !== undefined){ if (!Array.isArray(o[k])) o[k] = [o[k]]; o[k].push(v); } else o[k] = v; } return o; }
 function thumbBox(r){ return `<span class="thumb t-${r.type}">${r.photo ? `<img data-photo="${r.id}" alt="" hidden>` : ''}<span class="ph">${IC.flagSm}</span></span>`; }
-function recRow(r){ return `<button class="rec" data-a="openRec" data-type="${r.type}" data-id="${r.id}">${thumbBox(r)}<span class="it"><span class="ln"><span class="badge b-${r.type}">${TYPE_LABEL[r.type]}</span><b>${esc(r.place)}</b></span><small>${esc(r.sub)}</small></span><span class="chev">›</span></button>`; }
+function recRow(r){ return `<button class="rec" data-a="openRec" data-type="${r.type}" data-id="${r.id}">${r.photo ? `<span class="polaroid"><i class="tape"></i><img data-photo="${r.id}" alt="" hidden><span class="ph"></span></span>` : `<span class="tag t-${r.type}">${TYPE_LABEL[r.type]}</span>`}<span class="it"><b class="place hl">${esc(r.place)}</b><small>${r.photo ? `<span class="mini-tag t-${r.type}">${TYPE_LABEL[r.type]}</span>` : ''}${esc(r.sub)}</small></span><span class="chev">›</span></button>`; }
 
 /* 사진 칸 (기록마다 1장) */
 function photoBox(s, rec){
   let inner;
-  if (s.photo && s.photo.url) inner = `<div class="pbox"><img src="${s.photo.url}" alt="사진" data-a="viewNew"><button type="button" class="x" data-a="photoDel" aria-label="사진 지우기">×</button></div>`;
-  else if (s.photo !== null && rec?.photo) inner = `<div class="pbox"><img data-photo="${rec.id}" alt="사진" hidden data-a="viewPhoto" data-id="${rec.id}"><span class="ph"></span><button type="button" class="x" data-a="photoDel" aria-label="사진 지우기">×</button></div>`;
+  if (s.photo && s.photo.url) inner = `<div class="pbox"><i class="tape"></i><img src="${s.photo.url}" alt="사진" data-a="viewNew"><button type="button" class="x" data-a="photoDel" aria-label="사진 지우기">×</button></div>`;
+  else if (s.photo !== null && rec?.photo) inner = `<div class="pbox"><i class="tape"></i><img data-photo="${rec.id}" alt="사진" hidden data-a="viewPhoto" data-id="${rec.id}"><span class="ph"></span><button type="button" class="x" data-a="photoDel" aria-label="사진 지우기">×</button></div>`;
   else inner = '';
   const hasPhoto = !!inner;
-  return `<div class="photos" id="photoBox">${inner}<label class="padd">${hasPhoto ? '바꾸기' : '+ 사진 추가'}<input type="file" accept="image/*" data-change="photoPick" hidden></label></div>`;
+  return `<div class="photos" id="photoBox">${inner}<label class="padd">${hasPhoto ? '바꾸기' : '+ 사진'}<input type="file" accept="image/*" data-change="photoPick" hidden></label></div>`;
 }
 function refreshPhotoBox(){ const s = cur(); const box = $('#photoBox'); if (!box) return; const rec = s.recType ? byId(db[s.recType], s.id) : null; box.outerHTML = photoBox(s, rec); hydratePhotos(); }
 CHANGES.photoPick = async el => {
@@ -513,41 +578,42 @@ function monthGrid(s){
     const ds = `${Y}-${pad(M)}-${pad(d)}`, t = map[ds];
     cells += `<button class="cell ${t ? 't-' + t : ''} ${ds === today ? 'today' : ''} ${ds === s.sel ? 'sel' : ''}" data-a="sel" data-d="${ds}"><span>${d}</span></button>`;
   }
-  const rest = (7 - (startDow + days) % 7) % 7;
-  for (let i = 0; i < rest; i++) cells += '<div class="cell empty"></div>';
-  return `<div class="calwrap"><div class="mgrid">${cells}</div><div class="legend"><span><i class="sq t-field"></i>라운딩</span><span><i class="sq t-screen"></i>스크린</span><span><i class="sq t-practice"></i>연습</span></div></div>`;
+  return `<div class="mgrid">${cells}</div>`;
 }
+const legendHTML = () => `<div class="legend"><span><i class="sq t-practice"></i>연습</span><span><i class="sq t-screen"></i>스크린</span><span><i class="sq t-field"></i>라운딩</span></div>`;
 function weekTable(s){
   const days = Array.from({length: 7}, (_, i) => addDays(s.wk, i));
-  const map = dayMap();
-  const rows = {};
+  const map = dayMap(), rows = {};
   const mark = (clubId, d, type) => { const r = rows[clubId] = rows[clubId] || {}; if (!r[d] || RANK[type] > RANK[r[d]]) r[d] = type; };
   db.practices.forEach(p => { if (days.includes(p.date)) (p.notes || []).forEach(n => mark(n.clubId, p.date, 'practice')); });
   db.fields.forEach(f => { const d = f.teeOffAt.slice(0, 10); if (days.includes(d)) (f.holeData || []).forEach(h => (h.shots || []).forEach(sh => { if (sh.clubId) mark(sh.clubId, d, 'field'); })); });
   const clubs = allSorted(db.clubs).filter(c => rows[c.id]);
-  const head = `<tr><th class="corner"></th>${days.map(d => { const dt = pd(d); return `<th class="${map[d] ? 't-' + map[d] : ''} ${d === s.sel ? 'sel' : ''}" data-a="sel" data-d="${d}">${DOW[dt.getDay()]}<br>${dt.getDate()}일</th>`; }).join('')}</tr>`;
+  const head = `<tr><th class="corner"></th>${days.map(d => { const dt = pd(d); return `<th class="${map[d] ? 't-' + map[d] : ''} ${d === s.sel ? 'sel' : ''}" data-a="sel" data-d="${d}">${DOW[dt.getDay()]}<br><b>${dt.getDate()}</b></th>`; }).join('')}</tr>`;
   const body = clubs.length ? clubs.map(c => `<tr><td class="cn">${esc(c.name)}</td>${days.map(d => `<td data-a="sel" data-d="${d}">${rows[c.id][d] ? `<i class="dot t-${rows[c.id][d]}"></i>` : ''}</td>`).join('')}</tr>`).join('')
-    : `<tr><td colspan="8" style="padding:16px;color:var(--sub);cursor:default">이번 주에 연습한 클럽이 없어요</td></tr>`;
+    : `<tr><td colspan="8" class="hand" style="padding:16px 0;color:var(--sub);cursor:default;font-size:22px">이번 주에 연습한 클럽이 없어요</td></tr>`;
   const [a, b] = [pd(days[0]), pd(days[6])];
-  return `<div class="range">${a.getMonth()+1}월 ${a.getDate()}일(월) ~ ${b.getMonth()+1}월 ${b.getDate()}일(일)</div><table class="wtable">${head}${body}</table>`;
+  return `<div class="range">${a.getMonth()+1}월 ${a.getDate()}일 ~ ${b.getMonth()+1}월 ${b.getDate()}일</div><table class="wtable">${head}${body}</table>`;
 }
 VIEWS.home = s => {
   s.mode = s.mode || 'month'; s.sel = s.sel || todayStr(); s.ym = s.ym || s.sel.slice(0, 7); s.wk = s.wk || mondayOf(s.sel);
-  const navLabel = s.mode === 'month' ? `${Number(s.ym.slice(0, 4))}년 ${Number(s.ym.slice(5))}월` : (() => { const d = pd(s.wk); return `${d.getFullYear()}년 ${d.getMonth()+1}월`; })();
+  const [Y, M] = s.mode === 'month' ? s.ym.split('-').map(Number) : (() => { const d = pd(s.wk); return [d.getFullYear(), d.getMonth() + 1]; })();
   const notice = (!isStandalone() && /github\.io$/.test(location.hostname)) ? `<div class="notice">기록은 홈 화면 앱에서 해 주세요. 이 화면의 기록은 앱과 따로 저장돼요.</div>` : '';
   const warn = storageOK ? '' : `<div class="notice">이 브라우저에서는 기기 저장소를 쓸 수 없어서, 새로고침하면 기록이 사라질 수 있어요.</div>`;
   const liveCard = live ? (() => { const done = live.holeData.filter(h => h.strokes != null).length; const h = live.holeData[Math.min(live.current || 0, live.holeData.length - 1)];
-    return `<h2 class="sec">진행 중인 라운딩</h2><div class="card livecard"><span class="thumb t-field">${IC.flagSm}</span><span class="it"><b>${esc(placeName(live.placeId))}</b><small>${h.no}번 홀${h.par ? ` | PAR ${h.par}` : ''} · ${done}/${live.holeData.length}홀 기록</small></span><button class="btn primary" data-a="go" data-v="live">이어하기</button></div>`; })() : '';
+    return `<h2 class="sec"><span class="hl">진행 중인 라운딩</span></h2><div class="card"><div class="livecard"><span class="it"><b>${esc(placeName(live.placeId))}</b><small>${h.no}번 홀${h.par ? ` · PAR ${h.par}` : ''} · ${done}/${live.holeData.length}홀 기록</small></span><button class="btn primary" data-a="go" data-v="live">이어하기</button></div></div>`; })() : '';
   const rec = allRecords().filter(r => r.dt.slice(0, 10) === s.sel);
   const due = s.bkClosed ? null : backupDue();
   const bk = due ? `<div class="bkbar"><span>${esc(due)}</span><button class="btn sm primary" data-a="driveBackup">지금 백업</button><button class="btn sm ghost" data-a="bkLater">나중에</button></div>` : '';
-  return `<header class="top brand"><h1>${IC.flag}${APP_NAME}</h1><button class="iconbtn" data-a="goToday" aria-label="오늘로">${IC.cal}</button></header>${warn}${notice}${bk}
-  <div class="calnav"><button class="iconbtn" data-a="calMove" data-d="-1" aria-label="이전">‹</button><b>${navLabel}</b><button class="iconbtn" data-a="calMove" data-d="1" aria-label="다음">›</button>
-    <div class="seg"><button class="${s.mode === 'month' ? 'on' : ''}" data-a="calMode" data-v="month">월간</button><button class="${s.mode === 'week' ? 'on' : ''}" data-a="calMode" data-v="week">주간</button></div></div>
+  const sd = pd(s.sel);
+  const dayLabel = `${sd.getFullYear() === Y && sd.getMonth() + 1 === M ? '' : `${sd.getMonth() + 1}월 `}${sd.getDate()}일 ${DOW[sd.getDay()]}요일`;
+  return `<header class="top brand"><h1><img class="logo" src="assets/logo.png" alt=""><span class="swoosh">${APP_NAME}</span></h1><button class="iconbtn" data-a="goToday" aria-label="오늘로">${IC.cal}</button></header>${warn}${notice}${bk}
+  <div class="calhead"><div><div class="yr">${Y}</div><div class="mo"><button class="navb" data-a="calMove" data-d="-1" aria-label="이전">‹</button><span class="swoosh">${M}월</span><button class="navb" data-a="calMove" data-d="1" aria-label="다음">›</button></div></div>
+    <div class="modes"><button class="${s.mode === 'month' ? 'on' : ''}" data-a="calMode" data-v="month">월간</button>/<button class="${s.mode === 'week' ? 'on' : ''}" data-a="calMode" data-v="week">주간</button></div></div>
   ${s.mode === 'month' ? monthGrid(s) : weekTable(s)}
+  ${legendHTML()}<hr class="pen">
   ${s.mode === 'week' ? liveCard : ''}
-  <div class="daytitle">${korDay(s.sel)}</div>
-  ${rec.length ? `<div class="card list">${rec.map(recRow).join('')}</div>` : `<div class="card empty">이날 기록이 없어요. + 버튼으로 추가해 보세요.</div>`}
+  <div class="daytitle"><span class="hl">${dayLabel}</span></div>
+  ${rec.length ? `<div class="list">${rec.map(recRow).join('')}</div>` : `<div class="card empty">이날 기록이 없어요.<br>+ 버튼으로 남겨 보세요.</div>`}
   ${s.mode === 'month' ? liveCard : ''}`;
 };
 ACTIONS.sel = el => { const s = stack[0]; s.sel = el.dataset.d; render(); };
@@ -559,6 +625,21 @@ ACTIONS.calMove = el => {
   render();
 };
 ACTIONS.goToday = () => { const s = stack[0]; s.sel = todayStr(); s.ym = s.sel.slice(0, 7); s.wk = mondayOf(s.sel); render(); };
+
+/* ===== 오늘 기억할 것: 클럽별 최근 느낌 ===== */
+function rememberList(driverFirst){
+  const seen = new Set(), out = [];
+  [...db.practices].sort((a, b) => b.date.localeCompare(a.date)).forEach(p => (p.notes || []).forEach(n => {
+    if (!n.note || n.hidden || seen.has(n.clubId) || !byId(db.clubs, n.clubId)) return;
+    seen.add(n.clubId); out.push({clubId: n.clubId, note: n.note, date: p.date});
+  }));
+  if (driverFirst){ const isD = x => byId(db.clubs, x.clubId)?.type === '드라이버' ? 1 : 0; out.sort((a, b) => isD(b) - isD(a)); }
+  return out.slice(0, 3);
+}
+function remindBox(list){
+  if (!list.length) return '';
+  return `<div class="remind"><div class="rt"><span class="hl">오늘 기억할 것</span></div>${list.map(x => `<div class="ri"><b>${esc(clubName(x.clubId))}</b> — ${esc(x.note)}<small>${md(x.date)}</small></div>`).join('')}</div>`;
+}
 
 /* ===== 연습 ===== */
 VIEWS.practiceForm = s => {
@@ -572,16 +653,16 @@ VIEWS.practiceForm = s => {
   const clubs = activeSorted(db.clubs).concat(db.clubs.filter(c => c.active === false && noteBy[c.id]));
   const rows = clubs.map(c => {
     const n = noteBy[c.id], hint = latestNote(c.id, p?.id);
-    return `<div class="noteRow" id="clubnote_${c.id}" ${n ? '' : 'hidden'}>
-      ${hint ? `<div class="past"><b>지난 느낌</b><span>${esc(hint.note)} <small>(${md(hint.date)})</small></span></div>` : ''}
-      ${frow(`${esc(c.name)}${n?.hidden ? '<br><span class="badge del">삭제 표시</span>' : ''}`, `<textarea name="note_${c.id}" rows="2" placeholder="느낌 (선택)">${esc(n?.note || '')}</textarea>`, true)}</div>`;
+    return `<div class="noteRow" id="clubnote_${c.id}" ${n ? '' : 'hidden'}><div class="nk">${esc(c.name)}${n?.hidden ? '<span class="badge del">삭제 표시</span>' : ''}</div>
+      ${hint ? `<div class="past">지난 메모 · ${esc(hint.note)} <small>(${md(hint.date)})</small></div>` : ''}
+      <textarea class="ruled" name="note_${c.id}" rows="2" placeholder="오늘의 느낌">${esc(n?.note || '')}</textarea></div>`;
   }).join('');
-  return hdr(p ? '연습 기록' : '연습 기록하기') + `<form id="f" onsubmit="return false"><div class="card">
+  return hdr(p ? '연습 기록' : '연습 기록하기') + (p ? '' : remindBox(rememberList(false))) + `<form id="f" onsubmit="return false"><div class="card">
     ${frow('날짜', `<input type="date" name="date" value="${esc(p?.date || s.d || todayStr())}">`)}
     ${frow('장소', `<div class="two">${placeSelect('practice', placeId)}${teeInput(tee)}</div><div class="hint" id="teeHint">${pl && pl.tee != null ? `티 높이: 이 장소 등록값 ${pl.tee}cm` : '티 높이는 드라이버 기준 (선택)'}</div>`)}
-    ${frow('클럽 선택', `<div class="chips">${clubs.map(c => chip('club', c.id, c.name, !!noteBy[c.id], 'clubnote', 'check')).join('')}</div>`, true)}
+    ${frow('클럽', `<div class="chips">${clubs.map(c => chip('club', c.id, c.name, !!noteBy[c.id], 'clubnote', 'check')).join('')}</div>`, true)}
     ${rows}
-    ${frow('메모', `<textarea name="memo" rows="2" placeholder="오늘 전체 메모 (선택)">${esc(p?.memo || '')}</textarea>`, true)}
+    ${frow('메모', `<textarea class="ruled" name="memo" rows="2" placeholder="오늘 전체 메모 (선택)">${esc(p?.memo || '')}</textarea>`, true)}
     ${frow('사진', photoBox(s, p), true)}
   </div>
   <button type="button" class="btn primary big-save" data-a="savePractice">저장</button>
@@ -623,7 +704,7 @@ VIEWS.screenForm = s => {
     ${frow('코스', `<input name="course" list="courseList" value="${esc(r?.course || '')}" autocomplete="off" placeholder="스크린 코스 (선택)">${datalist('courseList', db.screens.map(x => x.course))}`)}
   </div>
   <div class="card">${playersBlock(r?.players || [])}</div>
-  <div class="card">${frow('메모', `<textarea name="memo" rows="3" placeholder="느낌·메모 (선택)">${esc(r?.memo || '')}</textarea>`, true)}${frow('사진', photoBox(s, r), true)}</div>
+  <div class="card">${frow('메모', `<textarea class="ruled" name="memo" rows="3" placeholder="느낌·메모 (선택)">${esc(r?.memo || '')}</textarea>`, true)}${frow('사진', photoBox(s, r), true)}</div>
   <button type="button" class="btn primary big-save" data-a="saveScreen">저장</button>
   ${r ? `<div class="savebar" style="margin-top:0"><button type="button" class="btn ghost danger" data-a="delRec" data-type="screen" data-id="${r.id}">이 기록 삭제</button></div>` : ''}</form>`;
 };
@@ -675,7 +756,7 @@ VIEWS.fieldForm = s => {
     ${frow('티 높이', teeInput(tee) + (!r && lastTee != null ? '<div class="hint">직전 라운딩 값을 채워 뒀어요</div>' : ''))}
   </div>
   <div class="card">
-    ${hasHoles ? `<div class="lbl">내 점수</div><div class="bigscore">${scoreText(r)}</div>${miss ? `<div class="hint warn">미기록 ${miss}홀 — 다 채우기 전에는 18홀 완주 집계에서 빠져요</div>` : ''}${holeTable(r)}<button type="button" class="btn sm" data-a="editHoles">홀별 기록 수정</button>`
+    ${hasHoles ? `<div class="lbl">내 점수</div><div class="bigscore">${scoreText(r)}</div>${miss ? `<div class="hint warn">미기록 ${miss}홀 — 다 채우기 전에는 18홀 완주 집계에서 빠져요</div>` : ''}${holeTable(r)}<button type="button" class="btn sm" data-a="editHoles">홀별 기록 수정</button> <button type="button" class="btn sm" data-a="go" data-v="report" data-id="${r.id}">리포트 카드</button>`
       : frow('내 점수', `<div class="unit"><input type="number" name="myStrokes" inputmode="numeric" value="${r?.myStrokes ?? ''}" placeholder="예: 95"><span>타</span></div>`) + frow('코스 파', `<input type="number" name="coursePar" inputmode="numeric" value="${r?.coursePar ?? ''}" placeholder="비우면 18홀 72, 9홀 36">`)}
   </div>
   <div class="card">${playersBlock(r?.players || [])}</div>
@@ -684,7 +765,7 @@ VIEWS.fieldForm = s => {
     ${frow('날씨', `<div class="chips">${WEATHER.map(w => chip('weather', w, w, (r?.weather || []).includes(w))).join('')}</div>`, true)}
     ${frow('기온', `<div class="unit"><input type="number" name="temp" inputmode="decimal" value="${r?.temp ?? ''}"><span>℃</span></div>`)}
     ${frow('캐디', `<div class="row2"><input name="caddie" value="${esc(r?.caddie || '')}" placeholder="이름"><input name="caddieNote" value="${esc(r?.caddieNote || '')}" placeholder="한줄 평"></div>`)}
-    ${frow('메모', `<textarea name="memo" rows="3" placeholder="느낌·메모 (선택)">${esc(r?.memo || '')}</textarea>`, true)}
+    ${frow('메모', `<textarea class="ruled" name="memo" rows="3" placeholder="느낌·메모 (선택)">${esc(r?.memo || '')}</textarea>`, true)}
     ${frow('사진', photoBox(s, r), true)}
   </div>
   <button type="button" class="btn primary big-save" data-a="saveField">저장</button>
@@ -720,7 +801,7 @@ ACTIONS.editHoles = async () => {
 function courseKey(r, no){ return no <= 9 ? (r.courseFront || '전반') : (r.courseBack || '후반'); }
 function parMem(placeId, key, idx){ return byId(db.places, placeId)?.pars?.[key]?.[idx] ?? null; }
 function setParMem(placeId, key, idx, par){ const pl = byId(db.places, placeId); if (!pl) return; pl.pars = pl.pars || {}; const a = pl.pars[key] = pl.pars[key] || Array(9).fill(null); a[idx] = par; save(); }
-VIEWS.liveStart = s => hdr('실시간 라운딩 시작') + `<form id="f" onsubmit="return false"><div class="card">
+VIEWS.liveStart = s => hdr('실시간 라운딩 시작') + remindBox(rememberList(true)) + `<form id="f" onsubmit="return false"><div class="card">
     ${frow('골프장', placeSelect('golf', lastUsedPlace('field')))}
     ${frow('티오프', `<input type="datetime-local" name="teeOffAt" value="${nowLocal()}">`)}
     ${frow('홀 수', radios('holeMode', [['18','18홀'],['9','9홀']], '18'))}
@@ -763,26 +844,28 @@ VIEWS.live = s => {
   const sel = (k, list, ph) => `<select data-change="lvSel" data-k="${k}"><option value="">${ph}</option>${list.map(t => `<option ${h[k] === t ? 'selected' : ''}>${t}</option>`).join('')}</select>`;
   const clubs = activeSorted(db.clubs);
   const last = i === H.length - 1;
-  return hdr(s.roundId ? '홀별 기록 수정' : '실시간 라운딩') + `
-  <div class="livehead"><div><span class="hn">${pad(h.no)}</span> / ${H.length}</div><div class="sep"></div><div>PAR ${h.par ?? '-'}</div><div class="sep"></div><div>누적 ${tot}타${tp != null ? `<span class="tp">${fmtPar(tp)}</span>` : ''}</div></div>
-  <div class="card">
-    <div class="chips" style="justify-content:center;margin-bottom:8px"><span style="align-self:center;font-weight:700;margin-right:4px">파</span>${[3, 4, 5].map(p => `<button type="button" class="chip ${h.par === p ? 'on' : ''}" data-a="lvPar" data-v="${p}">${p}</button>`).join('')}</div>
-    <div class="stepper"><button type="button" class="pm" data-a="lvStep" data-k="strokes" data-d="-1" aria-label="한 타 빼기">−</button><button type="button" class="val" data-a="lvClear" data-k="strokes" aria-label="타수 지우기">${h.strokes ?? '–'}</button><button type="button" class="pm" data-a="lvStep" data-k="strokes" data-d="1" aria-label="한 타 더하기">+</button></div>
-    ${quick ? `<div class="chips" style="justify-content:center;margin-top:8px">${quick}</div>` : ''}
-    <div class="hint" style="text-align:center">타수는 필수예요 · 숫자를 누르면 지워져요</div>
-  </div>
-  <div class="card">
+  const flag = `<svg viewBox="0 0 44 32" width="40" height="29" style="vertical-align:-3px" aria-hidden="true"><path d="M16 27V4" stroke="#1c5a2c" stroke-width="2.4" stroke-linecap="round"/><path d="M16.5 4.5l12 4.5-12 4.5z" fill="none" stroke="#1c5a2c" stroke-width="2.2" stroke-linejoin="round"/><path d="M5 28c6-3.5 22-3.5 32 0" fill="none" stroke="#1c5a2c" stroke-width="1.8" stroke-linecap="round" stroke-dasharray="3 3"/></svg>`;
+  return hdrRaw(`<span class="swoosh">${s.roundId ? '홀별 기록 수정' : '실시간 라운딩'}</span> ${flag}`) + `
+  <div class="holebig"><b>${pad(h.no)}</b><span>번 홀</span></div>
+  <span class="parpill">PAR ${h.par ?? '-'}</span>
+  <div class="parset"><span class="hand" style="font-size:21px;color:var(--sub);align-self:center">파 고르기</span>${[3, 4, 5].map(p => `<button type="button" class="chip sm ${h.par === p ? 'on' : ''}" data-a="lvPar" data-v="${p}">${p}</button>`).join('')}</div>
+  <div class="cum">누적 ${tot}타${tp != null ? ` (${fmtPar(tp)})` : ''} <small>· ${rec.length}/${H.length}홀</small></div>
+  <div class="stepper"><button type="button" class="pm" data-a="lvStep" data-k="strokes" data-d="-1" aria-label="한 타 빼기">−</button><button type="button" class="val" data-a="lvClear" data-k="strokes" aria-label="타수 지우기">${h.strokes ?? '–'}</button><button type="button" class="pm" data-a="lvStep" data-k="strokes" data-d="1" aria-label="한 타 더하기">+</button></div>
+  ${quick ? `<div class="chips" style="justify-content:center;margin-top:10px">${quick}</div>` : ''}
+  <div class="hint" style="text-align:center">타수는 필수예요 · 숫자를 누르면 지워져요</div>
+  <div class="card" style="margin-top:10px">
     ${frow('티샷 결과', sel('teeResult', TEE_RESULTS, '선택 안 함'))}
     ${frow('티샷 구질', sel('teeShape', SHAPES, '선택 안 함'))}
     ${frow('퍼트 수', `<div class="mini"><button type="button" class="pm" data-a="lvStep" data-k="putts" data-d="-1">−</button><button type="button" class="val" data-a="lvClear" data-k="putts">${h.putts ?? '–'}</button><button type="button" class="pm" data-a="lvStep" data-k="putts" data-d="1">+</button></div>`)}
-    <details ${h.shots.length ? 'open' : ''} style="margin-top:8px"><summary>샷별 기록 <small>(선택)${h.shots.length ? ` · ${h.shots.length}샷` : ''}</small></summary>
+    <details ${h.shots.length ? 'open' : ''}><summary>샷별 기록 <small>(선택)${h.shots.length ? ` · ${h.shots.length}샷` : ''}</small></summary>
       ${h.shots.map((sh, k) => `<div class="shot"><span>${k + 1}. ${esc(sh.clubId ? clubName(sh.clubId) : '-')} · ${esc(sh.shape || '-')} · ${esc(sh.result || '-')}</span><button type="button" class="x" data-a="lvDelShot" data-k="${k}" aria-label="삭제">×</button></div>`).join('')}
       <div class="shotadd"><select id="shClub"><option value="">클럽</option>${clubs.map(cl => `<option value="${cl.id}">${esc(cl.name)}</option>`).join('')}</select><select id="shShape"><option value="">구질</option>${SHAPES.map(x => `<option>${x}</option>`).join('')}</select><select id="shRes"><option value="">결과</option>${SHOT_RESULTS.map(x => `<option>${x}</option>`).join('')}</select><button type="button" class="btn sm" data-a="lvAddShot">샷 추가</button></div>
     </details>
-    <div style="margin-top:10px">${frow('홀 메모', `<input id="holeMemo" data-change="holeMemo" value="${esc(h.memo)}" placeholder="짧은 메모 (선택)">`)}</div>
+    ${frow('홀 메모', `<input id="holeMemo" data-change="holeMemo" value="${esc(h.memo)}" placeholder="짧은 메모 (선택)">`)}
   </div>
-  <div class="savedrow"><button class="btn sm" data-a="lvGo" data-d="-1" ${i === 0 ? 'disabled' : ''}>‹ 이전</button><span class="ok"><i>✓</i>기기에 저장됨</span>${last ? (s.roundId ? `<button class="btn primary pill" data-a="back">수정 완료</button>` : `<button class="btn primary pill" data-a="lvFinish" data-k="done">라운딩 종료</button>`) : `<button class="btn primary pill" data-a="lvGo" data-d="1">다음 홀 ›</button>`}</div>
-  <div class="card"><div class="lbl">전체 홀 <small>(눌러서 이동 · 회색 점은 미기록)</small></div><div class="holegrid">${H.map((x, k) => `<button class="hg ${k === i ? 'cur' : ''} ${x.strokes == null ? 'miss' : ''}" data-a="lvJump" data-k="${k}"><small>${x.no}</small><b>${x.strokes ?? '·'}</b></button>`).join('')}</div></div>
+  <div class="saved">✓ 기기에 저장됨</div>
+  <div class="navrow"><button class="btn prev" data-a="lvGo" data-d="-1" ${i === 0 ? 'disabled' : ''} aria-label="이전 홀">←</button>${last ? (s.roundId ? `<button class="btn primary next" data-a="back">수정 완료</button>` : `<button class="btn primary next" data-a="lvFinish" data-k="done">라운딩 종료</button>`) : `<button class="btn primary next" data-a="lvGo" data-d="1">다음 홀 →</button>`}</div>
+  <div class="card" style="margin-top:14px"><div class="lbl">전체 홀 <small>(눌러서 이동 · 회색 점은 미기록)</small></div><div class="holegrid">${H.map((x, k) => `<button class="hg ${k === i ? 'cur' : ''} ${x.strokes == null ? 'miss' : ''}" data-a="lvJump" data-k="${k}"><small>${x.no}</small><b>${x.strokes ?? '·'}</b></button>`).join('')}</div></div>
   ${s.roundId ? `<div class="savebar"><button class="btn primary" data-a="back">수정 완료</button></div>`
     : `<div class="savebar col"><button class="btn" data-a="lvFinish" data-k="done">라운딩 종료</button><button class="btn" data-a="lvFinish" data-k="quit">중도 종료</button><button class="btn ghost danger" data-a="lvCancel">이 라운딩 기록 취소</button></div>`}`;
 };
@@ -816,7 +899,7 @@ ACTIONS.lvFinish = async el => {
   recomputeField(f);
   db.fields.push(f); db.needBackup = true; save(); live = null; saveLive();
   toast('라운딩을 기록장에 저장했어요');
-  stack = [{v:'home'}]; go('fieldForm', {id: f.id});
+  stack = [{v:'home'}]; go('report', {id: f.id});
 };
 ACTIONS.lvCancel = async () => { if (await ask('이 라운딩의 홀 기록을 모두 지울까요? 되돌릴 수 없어요.')){ live = null; saveLive(); setTab('home'); toast('기록을 취소했어요'); } };
 
@@ -831,18 +914,18 @@ VIEWS.clubs = () => {
   return hdr('클럽별') + `<div class="card list">${clubs.map(c => {
     const notes = clubNotes(c.id).filter(x => !x.n.hidden);
     const lastP = [...db.practices].filter(p => (p.notes || []).some(n => n.clubId === c.id)).sort((a, b) => b.date.localeCompare(a.date))[0];
-    return `<button class="item" data-a="go" data-v="clubNotes" data-id="${c.id}"><span class="it"><b>${esc(c.name)}</b><small>느낌 ${notes.length}개${lastP ? ` · 마지막 연습 ${md(lastP.date)}` : ' · 연습 기록 없음'}</small></span><span class="chev">›</span></button>`;
+    return `<button class="item" data-a="go" data-v="clubNotes" data-id="${c.id}"><img class="ci" src="${clubImg(c)}" alt=""><span class="it"><b>${esc(c.name)}</b><small>느낌 ${notes.length}개${lastP ? ` · 마지막 연습 ${md(lastP.date)}` : ' · 연습 기록 없음'}</small></span><span class="chev">›</span></button>`;
   }).join('') || '<div class="empty" style="padding:20px;text-align:center;color:var(--sub)">등록된 클럽이 없어요. 설정에서 추가해 주세요.</div>'}</div>`;
 };
 VIEWS.clubNotes = s => {
   const c = byId(db.clubs, s.id); if (!c) return hdr('클럽') + '<div class="card empty">클럽을 찾을 수 없어요.</div>';
   const all = clubNotes(c.id), shown = all.filter(x => !x.n.hidden), hidden = all.filter(x => x.n.hidden);
-  const item = (x, isHidden) => { const pl = byId(db.places, x.p.placeId);
-    return `<div class="tli ${isHidden ? 'hid' : ''}"><div class="hd"><b>${korFull(x.p.date)}</b>${isHidden ? `<button class="btn sm" data-a="unhideNote" data-p="${x.p.id}" data-c="${c.id}">되돌리기</button>` : `<button class="btn sm" data-a="hideNote" data-p="${x.p.id}" data-c="${c.id}">숨김</button>`}</div>
-    <div class="pl">${esc(pl?.name || '(장소 미지정)')}${pl && pl.type === 'screen' ? ' (스크린)' : ''}${x.p.driverTee != null && c.type === '드라이버' ? ` · 티 ${x.p.driverTee}cm` : ''}</div>
+  const item = (x, isHidden) => { const pl = byId(db.places, x.p.placeId), d = pd(x.p.date);
+    return `<div class="nitem ${isHidden ? 'hid' : ''}"><div class="meta"><span>${pad(d.getMonth() + 1)}.${pad(d.getDate())} ${DOW[d.getDay()]}</span><i class="bar"></i><span>${esc(pl?.name || '(장소 미지정)')}${pl && pl.type === 'screen' ? ' (스크린)' : ''}${x.p.driverTee != null && c.type === '드라이버' ? ` · 티 ${x.p.driverTee}cm` : ''}</span><span class="sp"></span>${isHidden ? `<button class="btn sm" data-a="unhideNote" data-p="${x.p.id}" data-c="${c.id}">되돌리기</button>` : `<button class="btn sm" data-a="hideNote" data-p="${x.p.id}" data-c="${c.id}">숨김</button>`}</div>
     <div class="txt">${esc(x.n.note)}</div><div class="acts"><button class="btn sm" data-a="openRec" data-type="practice" data-id="${x.p.id}">그날 기록 보기</button></div></div>`; };
-  return hdr(c.name) + `<h2 class="sec">느낌 기록</h2>` + (shown.length ? `<div class="card"><div class="tl">${shown.map(x => item(x, false)).join('')}</div></div>` : `<div class="card empty">아직 남긴 느낌이 없어요.<br>연습 기록에서 이 클럽을 고르고 느낌을 적어 보세요.</div>`) +
-    (hidden.length ? (s.showHidden ? `<div class="card"><div class="lbl">숨긴 느낌</div><div class="tl">${hidden.map(x => item(x, true)).join('')}</div></div><div style="margin:0 12px"><button class="morebtn" data-a="toggleHidden">숨긴 느낌 접기 ⌃</button></div>` : `<div style="margin:0 12px"><button class="morebtn" data-a="toggleHidden">숨긴 느낌 ${hidden.length}개 보기 ⌄</button></div>`) : '');
+  return hdr('') + `<div class="clubhead"><h2><span class="swoosh">${esc(c.name)}</span></h2><img src="${clubImg(c)}" alt=""></div><h2 class="sec"><span class="hl">느낌 기록</span></h2>` +
+    (shown.length ? `<div class="card">${shown.map(x => item(x, false)).join('')}</div>` : `<div class="card empty">아직 남긴 느낌이 없어요.<br>연습 기록에서 이 클럽을 고르고 느낌을 적어 보세요.</div>`) +
+    (hidden.length ? (s.showHidden ? `<div class="card"><div class="lbl">숨긴 느낌</div>${hidden.map(x => item(x, true)).join('')}</div><button class="morebtn" data-a="toggleHidden"><span class="hl">숨긴 느낌 접기 ⌃</span></button>` : `<button class="morebtn" data-a="toggleHidden"><span class="hl">숨긴 느낌 ${hidden.length}개 보기 ›</span></button>`) : '');
 };
 ACTIONS.toggleHidden = () => { const s = cur(); s.showHidden = !s.showHidden; render(); };
 function setNoteHidden(el, v){
@@ -873,21 +956,20 @@ function trendSVG(list){
   const y = v => T + (v - lo) / (hi - lo) * (H - T - B);
   const step = Math.max(2, Math.ceil((hi - lo) / 6 / 2) * 2);
   let grid = '';
-  for (let v = lo; v <= hi; v += step) grid += `<line x1="${L}" x2="${W - R}" y1="${y(v)}" y2="${y(v)}" stroke="#ebe8df"/><text x="${L - 5}" y="${y(v) + 3.5}" font-size="10" text-anchor="end" fill="#6e746f">${v}</text>`;
+  for (let v = lo; v <= hi; v += step) grid += `<text x="${L - 5}" y="${y(v) + 3.5}" font-size="10.5" font-weight="700" text-anchor="end" fill="#7a817c">${v}</text>`;
   const ma = list.map((_, i) => i < 4 ? null : list.slice(i - 4, i + 1).reduce((a, r) => a + r.v, 0) / 5);
   const maPts = list.map((r, i) => ma[i] == null ? null : `${x(r).toFixed(1)},${y(ma[i]).toFixed(1)}`).filter(Boolean);
   const span = (t1 - t0) / 864e5;
   const lab = d => span > 75 ? `${Number(d.slice(5, 7))}월` : md(d);
   const idxs = [...new Set([0, Math.floor((n - 1) / 2), n - 1])];
-  const labels = idxs.map(i => `<text x="${x(list[i])}" y="${H - 8}" font-size="10.5" text-anchor="middle" fill="#6e746f">${lab(list[i].dt)}</text>`).join('');
+  const labels = idxs.map(i => `<text x="${x(list[i])}" y="${H - 8}" font-size="10.5" font-weight="700" text-anchor="middle" fill="#7a817c">${lab(list[i].dt)}</text>`).join('');
   const marks = list.map(r => { const cx = x(r).toFixed(1), cy = y(r.v).toFixed(1);
-    return r.k === 'screen' ? `<circle cx="${cx}" cy="${cy}" r="5" fill="#0f4d24" data-a="openRec" data-type="screen" data-id="${r.id}" style="cursor:pointer"/>`
-      : `<path d="M${cx} ${cy - 6}l5.5 9.5h-11z" fill="#f2cf3d" stroke="#b08f00" stroke-width=".8" data-a="openRec" data-type="field" data-id="${r.id}" style="cursor:pointer"/>`; }).join('');
-  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="점수 추이"><text x="${L - 26}" y="10" font-size="10.5" fill="#6e746f">점수</text>${grid}
-    ${maPts.length > 1 ? `<polyline points="${maPts.join(' ')}" fill="none" stroke="#1d6a36" stroke-width="2.2" stroke-linejoin="round"/>` : ''}${marks}${labels}</svg>`;
+    return r.k === 'screen' ? `<circle cx="${cx}" cy="${cy}" r="5.5" fill="#1c5a2c" data-a="openRec" data-type="screen" data-id="${r.id}" style="cursor:pointer"/>`
+      : `<path d="M${cx} ${cy - 6.5}l6 10.5h-12z" fill="#fbe48a" stroke="#1c5a2c" stroke-width="1.3" stroke-linejoin="round" data-a="openRec" data-type="field" data-id="${r.id}" style="cursor:pointer"/>`; }).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="점수 추이"><text x="4" y="11" font-size="10.5" font-weight="700" fill="#7a817c">점수</text>${grid}
+    ${maPts.length > 1 ? `<polyline points="${maPts.join(' ')}" fill="none" stroke="#2e7a3e" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round"/>` : ''}${marks}${labels}</svg>`;
 }
-VIEWS.stats = s => {
-  s.kind = s.kind || 'all'; s.period = s.period || '6m'; s.game = s.game || 'all'; s.src = s.src || 'all';
+function scoreSection(s){
   const list = scoreList(s), ys = list.map(r => r.v);
   const avg = a => a.length ? (a.reduce((p, q) => p + q, 0) / a.length).toFixed(1) : '-';
   const seg = (k, opts) => `<div class="seg full">${opts.map(([v, l]) => `<button class="${s[k] === v ? 'on' : ''}" data-a="statF" data-k="${k}" data-v="${v}">${l}</button>`).join('')}</div>`;
@@ -896,17 +978,161 @@ VIEWS.stats = s => {
   const cnt = {}; months.forEach(m => cnt[m] = {field:0, screen:0, practice:0});
   allRecords().forEach(r => { const m = r.dt.slice(0, 7); if (cnt[m]) cnt[m][r.type]++; });
   const maxT = Math.max(1, ...months.map(m => cnt[m].field + cnt[m].screen + cnt[m].practice));
-  const bars = months.map(m => { const c = cnt[m], t = c.field + c.screen + c.practice; return `<div class="mrow"><span class="ml">${Number(m.slice(5))}월</span><span class="bar">${['field','screen','practice'].map(k => c[k] ? `<i class="dot t-${k}" style="border-radius:0;width:${c[k] / maxT * 100}%"></i>` : '').join('')}</span><span class="n">${t}</span></div>`; }).join('');
-  return hdr('통계') + `<div class="card">
+  const bars = months.map(m => { const c = cnt[m], t = c.field + c.screen + c.practice; return `<div class="mrow"><span class="ml">${Number(m.slice(5))}월</span><span class="bar">${['practice','screen','field'].map(k => c[k] ? `<i class="dot t-${k}" style="width:${c[k] / maxT * 100}%"></i>` : '').join('')}</span><span class="n">${t}</span></div>`; }).join('');
+  return `<h2 class="sec"><span class="hl">점수 추이</span> <small>18홀 완주만</small></h2><div class="card">
     ${seg('kind', [['all','전체'],['screen','스크린'],['field','라운딩']])}
     ${seg('period', [['3m','3개월'],['6m','6개월'],['1y','1년'],['all','전체']])}
     ${s.kind !== 'field' ? `<div class="filters"><select data-change="statSel" data-k="game"><option value="all">모든 게임</option>${allSorted(db.gameTypes).map(g => `<option value="${g.id}" ${s.game === g.id ? 'selected' : ''}>${esc(g.name)}</option>`).join('')}</select><select data-change="statSel" data-k="src"><option value="all">모든 클럽</option><option value="own" ${s.src === 'own' ? 'selected' : ''}>내 채</option><option value="rental" ${s.src === 'rental' ? 'selected' : ''}>비치 클럽</option></select></div>` : ''}
-    <div class="hint" style="margin:0 0 6px">18홀 완주 기록만 모아요 · 위쪽일수록 좋은 점수 · 점을 누르면 그날 기록으로 이동</div>
-    ${list.length >= 3 ? `${trendSVG(list)}<div class="legend h"><span><i class="dot" style="background:#0f4d24"></i>스크린</span><span><svg width="12" height="11" viewBox="0 0 12 11"><path d="M6 0l6 11H0z" fill="#f2cf3d"/></svg>라운딩</span><span><svg width="18" height="4"><line x1="0" y1="2" x2="18" y2="2" stroke="#1d6a36" stroke-width="2.2"/></svg>이동평균(5회)</span></div>
+    ${list.length >= 3 ? `<div class="paper">${trendSVG(list)}</div><div class="legend h"><span><i class="dot" style="background:#1c5a2c"></i>스크린</span><span><svg width="14" height="12" viewBox="0 0 14 12"><path d="M7 1l6 10H1z" fill="#fbe48a" stroke="#1c5a2c" stroke-width="1.2"/></svg>라운딩</span><span><svg width="24" height="8"><path d="M1 6 C 8 7, 15 6, 23 1.5" stroke="#2e7a3e" stroke-width="2.6" fill="none" stroke-linecap="round"/></svg>최근 5회 평균</span></div>
+      <div class="hint">위쪽일수록 좋은 점수예요 · 점을 누르면 그날 기록으로 이동해요</div>
       <div class="tiles"><div class="g">최고 점수<b>${Math.min(...ys)}</b></div><div class="y">최근 5회 평균<b>${avg(ys.slice(-5))}</b></div></div><div class="hint" style="text-align:center;margin-top:8px">18홀 완주 ${ys.length}회 · 전체 평균 ${avg(ys)}</div>`
-      : `<div style="text-align:center;color:var(--sub);padding:24px 0">기록이 더 필요해요 (지금 ${list.length}개, 3개부터 그래프가 보여요)</div>`}
+      : `<div class="card empty">기록이 더 필요해요<br><small>지금 ${list.length}개 · 3개부터 그래프가 보여요</small></div>`}
   </div>
-  <h2 class="sec">월별 활동</h2><div class="card">${bars}<div class="legend h"><span><i class="sq t-field"></i>라운딩</span><span><i class="sq t-screen"></i>스크린</span><span><i class="sq t-practice"></i>연습</span></div></div>`;
+  <h2 class="sec"><span class="hl">월별 활동</span></h2><div class="card">${bars}<div class="legend h"><span><i class="sq t-practice"></i>연습</span><span><i class="sq t-screen"></i>스크린</span><span><i class="sq t-field"></i>라운딩</span></div></div>`;
+}
+
+/* 라운딩 한 판 요약 (리포트 카드·티 높이 분석에 사용) */
+function roundStats(r){
+  const H = (r.holeData || []).filter(h => h.strokes != null);
+  const withPar = H.filter(h => h.par != null);
+  const c = {birdie: 0, par: 0, bogey: 0, double: 0};
+  withPar.forEach(h => { const d = h.strokes - h.par; if (d <= -1) c.birdie++; else if (d === 0) c.par++; else if (d === 1) c.bogey++; else c.double++; });
+  const fwH = H.filter(h => (h.par == null || h.par >= 4) && h.teeResult);
+  const fw = fwH.filter(h => h.teeResult === '페어웨이').length;
+  const ob = H.reduce((a, h) => a + Math.max(h.teeResult === 'OB' ? 1 : 0, (h.shots || []).filter(x => x.result === 'OB').length), 0);
+  const P = H.filter(h => h.putts != null), putts = P.reduce((a, h) => a + h.putts, 0);
+  return {holes: H.length, parKnown: withPar.length, ...c, fw, fwN: fwH.length, ob, putts, puttN: P.length, puttAvg: P.length ? putts / P.length : null};
+}
+
+/* 티 높이 분석 */
+function teeSection(){
+  const key = v => Math.round(v * 2) / 2;
+  const field = {}, screen = {};
+  db.fields.forEach(r => { if (r.driverTee == null || !r.holeData) return; const st = roundStats(r); if (!st.fwN) return; const g = field[key(r.driverTee)] = field[key(r.driverTee)] || {n: 0, fw: 0, fwN: 0}; g.n++; g.fw += st.fw; g.fwN += st.fwN; });
+  db.screens.forEach(r => { if (r.driverTee == null || r.holeMode !== '18' || r.myStrokes == null) return; const g = screen[key(r.driverTee)] = screen[key(r.driverTee)] || {n: 0, sum: 0}; g.n++; g.sum += r.myStrokes; });
+  const fk = Object.keys(field).map(Number).sort((a, b) => a - b), sk = Object.keys(screen).map(Number).sort((a, b) => a - b);
+  const rate = k => field[k].fw / field[k].fwN, savg = k => screen[k].sum / screen[k].n;
+  const fOK = fk.filter(k => field[k].fwN >= 10), sOK = sk.filter(k => screen[k].n >= 2);
+  const fBest = fOK.length >= 2 ? fOK.reduce((a, k) => rate(k) > rate(a) ? k : a) : null;
+  const sBest = sOK.length >= 2 ? sOK.reduce((a, k) => savg(k) < savg(a) ? k : a) : null;
+  const fRows = fk.map(k => `<div class="arow"><span class="ak">${k}cm</span><span><i class="ab ${k === fBest ? 'best' : ''}" style="display:block;width:${Math.max(4, rate(k) * 100)}%"></i></span><span><b>${Math.round(rate(k) * 100)}%</b> <small>${field[k].fw}/${field[k].fwN} · ${field[k].n}회</small></span></div>`).join('');
+  const lo = sk.length ? Math.min(...sk.map(savg)) : 0, hi = sk.length ? Math.max(...sk.map(savg)) : 0;
+  const sRows = sk.map(k => `<div class="arow"><span class="ak">${k}cm</span><span><i class="ab ${k === sBest ? 'best' : ''}" style="display:block;width:${hi > lo ? 100 - (savg(k) - lo) / (hi - lo) * 60 : 70}%"></i></span><span><b>${savg(k).toFixed(1)}타</b> <small>${screen[k].n}회</small></span></div>`).join('');
+  return `<h2 class="sec"><span class="hl">라운딩 · 페어웨이 안착률</span></h2><div class="card">
+    ${fBest != null ? `<div class="bigmsg">${fBest}cm일 때 안착률이 가장 높아요 (${Math.round(rate(fBest) * 100)}%)</div>` : `<div class="hint" style="margin:4px 0 8px">${fk.length ? '높이마다 티샷 10번 이상, 두 가지 높이 이상 쌓이면 가장 좋은 높이를 알려드려요.' : '실시간 라운딩에서 티 높이와 티샷 결과를 넣으면 여기에 모여요.'}</div>`}${fRows}</div>
+  <h2 class="sec"><span class="hl">스크린 · 평균 점수</span> <small>18홀 완주</small></h2><div class="card">
+    ${sBest != null ? `<div class="bigmsg">${sBest}cm일 때 스크린 점수가 가장 좋아요 (평균 ${savg(sBest).toFixed(1)}타)</div>` : `<div class="hint" style="margin:4px 0 8px">${sk.length ? '높이마다 2번 이상, 두 가지 높이 이상 쌓이면 가장 좋은 높이를 알려드려요.' : '스크린 기록에 티 높이를 넣으면 여기에 모여요.'}</div>`}${sRows}</div>
+  <div class="card note">티 높이는 0.5cm 단위로 묶어서 계산해요. 파3 홀은 페어웨이 안착률에서 빠져요.</div>`;
+}
+
+/* 동반자 라이벌전 */
+function rivalSection(){
+  const m = {};
+  const add = r => (r.players || []).forEach(p => { const g = m[p.playerId] = m[p.playerId] || {n: 0, w: 0, l: 0, t: 0, diff: 0, dn: 0}; g.n++;
+    if (r.myStrokes != null && p.strokes != null){ const d = r.myStrokes - p.strokes; g.dn++; g.diff += d; if (d < 0) g.w++; else if (d > 0) g.l++; else g.t++; } });
+  db.screens.forEach(add); db.fields.forEach(r => { if (!missingHoles(r)) add(r); });
+  const list = Object.entries(m).filter(([id]) => byId(db.players, id)).sort((a, b) => b[1].n - a[1].n);
+  if (!list.length) return `<div class="card empty">동반자와 함께 친 기록이 아직 없어요.<br><small>스크린·라운딩 기록에 동반자와 점수를 넣어 보세요.</small></div>`;
+  return `<div class="card">${list.map(([id, g]) => { const avg = g.dn ? g.diff / g.dn : null;
+    const msg = avg == null ? '점수를 넣은 기록이 없어요' : avg < 0 ? `평균 ${Math.abs(avg).toFixed(1)}타 앞서요` : avg > 0 ? `평균 ${avg.toFixed(1)}타 뒤져요` : '평균 타수가 같아요';
+    return `<div class="rival"><div class="nm">${esc(playerName(id))}</div><div class="rs">함께 ${g.n}번 · ${g.dn ? `<b>${g.w}승 ${g.l}패${g.t ? ` ${g.t}무` : ''}</b> · ` : ''}${msg}</div>${g.dn ? `<div class="wl"><i style="width:${g.w / g.dn * 100}%;background:var(--pen2)"></i><i style="width:${g.t / g.dn * 100}%;background:var(--faint)"></i><i style="width:${g.l / g.dn * 100}%;background:var(--warm)"></i></div>` : ''}</div>`; }).join('')}
+    <div class="hint" style="margin-top:8px">타수가 적으면 승리예요. 미기록 홀이 남은 라운딩은 빠져요.</div></div>`;
+}
+
+/* 골프장 홀별 약점 */
+function holeSection(s){
+  const rounds = db.fields.filter(r => r.holeData && r.holeData.some(h => h.strokes != null && h.par != null));
+  const cnt = {}; rounds.forEach(r => cnt[r.placeId] = (cnt[r.placeId] || 0) + 1);
+  const ids = Object.keys(cnt).filter(id => byId(db.places, id)).sort((a, b) => cnt[b] - cnt[a]);
+  if (!ids.length) return `<div class="card empty">실시간 라운딩에서 홀마다 파와 타수를 넣으면<br>골프장별로 약한 홀을 알려드려요.</div>`;
+  if (!s.course || !ids.includes(s.course)) s.course = ids[0];
+  const g = {};
+  rounds.filter(r => r.placeId === s.course).forEach(r => r.holeData.forEach(h => { if (h.strokes == null || h.par == null) return;
+    const k = courseKey(r, h.no); const a = g[k] = g[k] || Array.from({length: 9}, () => ({sum: 0, n: 0, par: null})); const c = a[(h.no - 1) % 9]; c.sum += h.strokes - h.par; c.n++; c.par = h.par; }));
+  const all = []; Object.entries(g).forEach(([k, a]) => a.forEach((c, i) => { if (c.n) all.push({k, no: i + 1, avg: c.sum / c.n, n: c.n, par: c.par}); }));
+  const worst = all.filter(x => x.avg > 0).sort((a, b) => b.avg - a.avg || b.n - a.n).slice(0, 3);
+  const cls = v => v >= 1.5 ? 'w3' : v >= 0.8 ? 'w2' : v <= 0 ? 'w0' : '';
+  const f1 = v => fmtPar(Math.round(v * 10) / 10);
+  return `<div class="card">
+    <select data-change="statSel" data-k="course" style="margin-bottom:8px">${ids.map(id => `<option value="${id}" ${id === s.course ? 'selected' : ''}>${esc(placeName(id))} (${cnt[id]}회)</option>`).join('')}</select>
+    ${worst.length ? `<div class="bigmsg">조심할 홀</div>${worst.map(x => `<div class="arow" style="grid-template-columns:minmax(0,1fr) auto"><span class="hand" style="font-size:24px;color:var(--pen)">${esc(x.k)} ${x.no}번 홀 <small>(파${x.par})</small></span><span><b>평균 ${f1(x.avg)}</b> <small>${x.n}회</small></span></div>`).join('')}` : '<div class="bigmsg">아직 크게 약한 홀이 없어요</div>'}
+    ${Object.entries(g).map(([k, a]) => `<div class="lbl" style="margin-top:14px">${esc(k)}</div><div class="hwgrid">${a.map((c, i) => `<div class="${c.n ? cls(c.sum / c.n) : ''}">${i + 1}<b>${c.n ? f1(c.sum / c.n) : '·'}</b></div>`).join('')}</div>`).join('')}
+    <div class="hint">칸의 숫자는 파보다 평균 몇 타 더 쳤는지예요. 진할수록 약한 홀이에요.</div></div>`;
+}
+
+VIEWS.stats = s => {
+  s.sec = s.sec || 'score'; s.kind = s.kind || 'all'; s.period = s.period || '6m'; s.game = s.game || 'all'; s.src = s.src || 'all';
+  const tabs = `<div class="stabs">${[['score','점수'],['tee','티 높이'],['rival','동반자'],['hole','홀별 약점']].map(([k, l]) => `<button class="${s.sec === k ? 'on' : ''}" data-a="statF" data-k="sec" data-v="${k}">${l}</button>`).join('')}</div>`;
+  const body = s.sec === 'tee' ? teeSection() : s.sec === 'rival' ? `<h2 class="sec"><span class="hl">동반자 라이벌전</span></h2>` + rivalSection() : s.sec === 'hole' ? `<h2 class="sec"><span class="hl">골프장 홀별 약점</span></h2>` + holeSection(s) : scoreSection(s);
+  return hdr('통계') + tabs + body;
+};
+
+/* ===== 라운딩 리포트 카드 ===== */
+function reportCells(r, st){
+  return [[['버디', st.parKnown ? st.birdie : '-'], ['파', st.parKnown ? st.par : '-'], ['보기', st.parKnown ? st.bogey : '-'], ['더블+', st.parKnown ? st.double : '-']],
+    [['페어웨이', st.fwN ? Math.round(st.fw / st.fwN * 100) + '%' : '-', st.fwN ? `${st.fw}/${st.fwN}` : '기록 없음'], ['OB', st.ob, ''], ['평균 퍼트', st.puttN ? st.puttAvg.toFixed(1) : '-', st.puttN ? `총 ${st.putts}` : '기록 없음'], ['홀', st.holes, holeLabel(r)]]];
+}
+VIEWS.report = s => {
+  const r = byId(db.fields, s.id);
+  if (!r || !r.holeData || !r.holeData.length) return hdr('라운딩 리포트') + '<div class="card empty">홀별 기록이 있는 라운딩만 리포트를 만들 수 있어요.</div>';
+  const st = roundStats(r), tp = toPar(r), miss = missingHoles(r);
+  const course = [r.courseFront, r.courseBack].filter(Boolean).join(' → ');
+  const [row1, row2] = reportCells(r, st);
+  return hdr('라운딩 리포트') + `<div class="report">
+    <div class="rtitle"><span class="swoosh">${esc(placeName(r.placeId))}</span></div>
+    <div class="rsub">${korFull(r.teeOffAt.slice(0, 10))}${course ? ' · ' + esc(course) : ''}${r.teeBox ? ' · ' + esc(r.teeBox) + ' 티' : ''}${miss ? ` · 미기록 ${miss}홀` : ''}</div>
+    <div class="rmain"><div class="rscore"><div class="lab">스코어</div><b>${r.myStrokes ?? '-'}</b>${tp != null ? `<span class="tp hly">${fmtPar(tp)}</span>` : ''}</div>${r.photo ? `<span class="polaroid" style="width:150px;height:122px"><i class="tape"></i><img data-photo="${r.id}" alt="" hidden><span class="ph"></span></span>` : ''}</div>
+    <div class="rgrid">${row1.map(([l, v]) => `<div>${l}<b>${v}</b></div>`).join('')}</div>
+    <div class="rgrid" style="border-top:1px solid var(--line)">${row2.map(([l, v, sm]) => `<div>${l}<b>${v}</b><small>${esc(sm)}</small></div>`).join('')}</div>
+    <div class="rfoot"><img src="assets/logo.png" alt="">그린노트</div></div>
+  <button class="btn primary big-save" data-a="reportShare" data-id="${r.id}">이미지로 저장·공유</button>
+  <div class="savebar" style="margin-top:0"><button class="btn" data-a="openRec" data-type="field" data-id="${r.id}">${r.photo ? '라운딩 기록 보기' : '사진·동반자 점수 넣기'}</button></div>`;
+};
+function loadImg(src){ return new Promise((res, rej) => { const i = new Image(); i.onload = () => res(i); i.onerror = rej; i.src = typeof src === 'string' ? src : URL.createObjectURL(src); }); }
+function drawCover(g, img, x, y, w, h){ const k = Math.max(w / img.naturalWidth, h / img.naturalHeight), sw = w / k, sh = h / k; g.drawImage(img, (img.naturalWidth - sw) / 2, (img.naturalHeight - sh) / 2, sw, sh, x, y, w, h); }
+async function reportBlob(r){
+  const st = roundStats(r), tp = toPar(r), [row1, row2] = reportCells(r, st);
+  const W = 1080, H = 1350, P = '#1c5a2c', INK = '#1f2a23', SUB = '#7a817c';
+  const HAND = '"Nanum Pen Script", cursive', GO = '-apple-system, "Apple SD Gothic Neo", "Noto Sans KR", sans-serif';
+  const place = placeName(r.placeId);
+  try { await document.fonts.load('80px "Nanum Pen Script"', place + '그린노트 스코어 버디 파 보기 더블+ 페어웨이 OB 평균 퍼트 홀'); } catch(e){}
+  const c = document.createElement('canvas'); c.width = W; c.height = H; const g = c.getContext('2d');
+  g.fillStyle = '#fff'; g.fillRect(0, 0, W, H);
+  const swoosh = (x, y, w) => { g.strokeStyle = P; g.lineWidth = 7; g.lineCap = 'round'; g.beginPath(); g.moveTo(x, y); g.bezierCurveTo(x + w * .3, y + 6, x + w * .65, y + 5, x + w, y - 16); g.stroke(); };
+  const mark = (x, y, w, h, col) => { g.fillStyle = col; g.beginPath(); g.moveTo(x, y + 5); g.lineTo(x + w, y); g.lineTo(x + w - 5, y + h); g.lineTo(x + 4, y + h + 3); g.closePath(); g.fill(); };
+  g.fillStyle = P; g.font = `100px ${HAND}`;
+  let title = place; while (g.measureText(title).width > 900 && title.length > 2) title = title.slice(0, -1); if (title !== place) title += '…';
+  g.fillText(title, 72, 160); swoosh(68, 190, Math.min(910, g.measureText(title).width + 24));
+  g.fillStyle = SUB; g.font = `600 34px ${GO}`;
+  g.fillText([korFull(r.teeOffAt.slice(0, 10)), [r.courseFront, r.courseBack].filter(Boolean).join(' → ')].filter(Boolean).join('  ·  '), 74, 262);
+  let photo = false;
+  if (r.photo){ try { const v = await pGet(r.id); if (v){ const img = await loadImg(v.full);
+    g.save(); g.translate(800, 520); g.rotate(-0.045); g.shadowColor = 'rgba(0,0,0,.25)'; g.shadowBlur = 18; g.fillStyle = '#fff'; g.fillRect(-225, -195, 450, 410); g.shadowBlur = 0;
+    drawCover(g, img, -207, -177, 414, 336); g.rotate(-0.5); g.fillStyle = 'rgba(251,228,138,.85)'; g.fillRect(-215, -150, 110, 34); g.restore(); photo = true; } } catch(e){} }
+  const sx = photo ? 74 : W / 2; g.textAlign = photo ? 'left' : 'center';
+  g.fillStyle = P; g.font = `64px ${HAND}`; g.fillText('스코어', sx, 400);
+  g.fillStyle = INK; g.font = `900 230px ${GO}`; g.fillText(String(r.myStrokes ?? '-'), sx, 615);
+  if (tp != null){ g.font = `800 62px ${GO}`; const t = fmtPar(tp), tw = g.measureText(t).width, x0 = photo ? sx : sx - tw / 2; mark(x0 - 16, 652, tw + 32, 56, '#fbe48a'); g.fillStyle = P; g.fillText(t, sx, 703); }
+  g.textAlign = 'center';
+  g.strokeStyle = P; g.lineWidth = 4; g.beginPath(); g.moveTo(70, 790); g.lineTo(1010, 786); g.stroke();
+  const cell = (i, y0, l, v, sm) => { const cx = 70 + 235 * (i + .5); g.fillStyle = P; g.font = `54px ${HAND}`; g.fillText(l, cx, y0); g.fillStyle = INK; g.font = `900 86px ${GO}`; g.fillText(String(v), cx, y0 + 100); if (sm){ g.fillStyle = SUB; g.font = `600 26px ${GO}`; g.fillText(sm, cx, y0 + 144); } };
+  row1.forEach(([l, v], i) => cell(i, 870, l, v));
+  g.strokeStyle = '#e6eae5'; g.lineWidth = 2; g.beginPath(); g.moveTo(70, 1010); g.lineTo(1010, 1010); g.stroke();
+  row2.forEach(([l, v, sm], i) => cell(i, 1085, l, v, sm));
+  g.textAlign = 'left';
+  try { const logo = await loadImg('assets/logo.png'); g.drawImage(logo, 760, 1270, 66, 66 * logo.naturalHeight / logo.naturalWidth); } catch(e){}
+  g.fillStyle = P; g.font = `56px ${HAND}`; g.fillText('그린노트', 840, 1316);
+  return new Promise(res => c.toBlob(res, 'image/png'));
+}
+ACTIONS.reportShare = async el => {
+  const r = byId(db.fields, el.dataset.id); if (!r) return;
+  try {
+    toast('이미지를 만드는 중…');
+    const blob = await reportBlob(r); if (!blob) throw new Error('blob');
+    const file = new File([blob], `greennote-${r.teeOffAt.slice(0, 10)}.png`, {type: 'image/png'});
+    if (navigator.canShare && navigator.canShare({files: [file]})){ try { await navigator.share({files: [file], title: '그린노트 라운딩 리포트'}); return; } catch(e){ if (e && e.name === 'AbortError') return; } }
+    openViewer(blob); toast('이미지를 길게 눌러 저장하세요');
+  } catch(e){ toast('이미지를 만들 수 없어요'); }
 };
 ACTIONS.statF = el => { cur()[el.dataset.k] = el.dataset.v; render(); };
 CHANGES.statSel = el => { cur()[el.dataset.k] = el.value; render(); };
