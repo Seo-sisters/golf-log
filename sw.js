@@ -1,5 +1,5 @@
 /* 그린노트 오프라인 캐시 — 앱을 고칠 때마다 VERSION 숫자를 올려 주세요 */
-const VERSION = 'greennote-3.0.0';
+const VERSION = 'greennote-3.0.1';
 const FONTS = 'greennote-fonts';
 const FILES = ['./', './index.html', './manifest.webmanifest', './icon-192.png', './icon-512.png', './icon-maskable-512.png', './apple-touch-icon.png',
   './assets/logo.png', './assets/club-driver.png', './assets/club-wood.png', './assets/club-utility.png', './assets/club-iron.png', './assets/club-wedge.png', './assets/club-putter.png'];
