@@ -44,7 +44,7 @@ h2.sec small{font-size:12.5px;font-weight:500}
 .frow.top{align-items:start}.frow.top>div:last-child{text-align:left}
 .frow .hint{text-align:right}
 .row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid var(--line);min-height:48px;width:100%;background:none;border-left:0;border-right:0;border-top:0;text-align:left;cursor:default}
-button.row{cursor:pointer}
+button.row,a.row{cursor:pointer;text-decoration:none;color:inherit}
 .row .k{font-weight:700;font-size:15px;white-space:nowrap}
 .row .v{font-size:14px;color:#333b36;text-align:right;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .row .v.wrap{white-space:pre-wrap;overflow:visible}
@@ -274,7 +274,7 @@ table.holes td.miss{color:#c3c8c3}
 'use strict';
 /* ===== 기본 상수 ===== */
 const APP_NAME = '그린노트';
-const APP_VERSION = '4.0.1';
+const APP_VERSION = '4.1.0';
 const SCHEMA = 2;
 const KEY = 'golfLog.db.v1', LIVE_KEY = 'golfLog.live.v1';
 const PLACE_TYPES = {practice:'연습장', screen:'스크린', golf:'골프장'};
@@ -366,6 +366,17 @@ let db = (() => { const raw = lsGet(KEY); if (!raw) return defaultDB(); try { re
 function save(){ lsSet(KEY, JSON.stringify(db)); }
 /* 마지막 드라이브 백업 뒤에 바뀐 것 (기록 id, 설정은 'm') */
 function dirty(k){ db.unsynced = db.unsynced || []; if (!db.unsynced.includes(k)) db.unsynced.push(k); }
+const recD = r => r.date || r.startedAt || r.teeOffAt || '';
+function sheetMark(id, ...dates){
+  const q = db.sheetQ = db.sheetQ || {ids: [], years: [], v: 0};
+  if (id && !q.ids.includes(id)) q.ids.push(id);
+  dates.filter(Boolean).forEach(d => { const y = String(d).slice(0, 4); if (!q.years.includes(y)) q.years.push(y); });
+  q.v = (q.v || 0) + 1;
+}
+function sheetMarkAll(){ [...db.practices, ...db.screens, ...db.fields].forEach(r => sheetMark(r.id, recD(r))); (db.tombs || []).forEach(t => sheetMark(null, t.date)); }
+/* 기록이 바뀔 때: 드라이브 '백업 안 된 기록' + 시트 전송 대기 + 자동 전송 */
+function changed(rec, oldDate){ if (rec){ rec.updatedAt = nowLocal(); dirty(rec.id); sheetMark(rec.id, recD(rec), oldDate); } setTimeout(sheetKick, 50); }
+const sheetPending = () => db.sheetQ ? db.sheetQ.ids.length || (db.sheetQ.years.length ? 1 : 0) : 0;
 const unsyncedRecs = () => (db.unsynced || []).filter(k => k !== 'm').length;
 function unsyncedText(){
   if (!db.lastDriveBackupAt || !(db.unsynced || []).length) return '';
@@ -697,7 +708,7 @@ ACTIONS.savePractice = async () => {
   await maybeUpdatePlaceTee(o.placeId, tee);
   const rec = {id: old?.id || uid(), date: o.date, placeId: o.placeId, driverTee: tee, notes, memo: (o.memo || '').trim(), photo: old?.photo || false, createdAt: old?.createdAt || new Date().toISOString()};
   await applyPhoto(s, rec);
-  upsert(db.practices, rec); dirty(rec.id); save(); doneSave(s, rec.date);
+  upsert(db.practices, rec); changed(rec, old?.date); save(); doneSave(s, rec.date);
 };
 
 /* ===== 스크린 ===== */
@@ -743,7 +754,7 @@ ACTIONS.saveScreen = async () => {
   const rec = {id: old?.id || uid(), placeId: o.placeId, startedAt: o.startedAt, gameTypeId: o.gameTypeId, holeMode: hm, holesPlayed: hm === 'partial' ? num(o.holesPlayed) : null,
     clubSource: o.clubSource || null, players: readPlayers(o), myStrokes: my, coursePar: num(o.coursePar), course: (o.course || '').trim(), driverTee: tee, memo: (o.memo || '').trim(), photo: old?.photo || false, createdAt: old?.createdAt || new Date().toISOString()};
   await applyPhoto(s, rec);
-  upsert(db.screens, rec); dirty(rec.id); save(); doneSave(s, rec.startedAt.slice(0, 10));
+  upsert(db.screens, rec); changed(rec, old?.startedAt); save(); doneSave(s, rec.startedAt.slice(0, 10));
 };
 
 /* ===== 라운딩(결과 입력) ===== */
@@ -808,7 +819,7 @@ async function saveField(stay){
   if (!hasHoles){ rec.holeMode = o.holeMode || '18'; rec.holesPlayed = rec.holeMode === 'partial' ? num(o.holesPlayed) : null; rec.myStrokes = my; rec.coursePar = num(o.coursePar); }
   else recomputeField(rec);
   await applyPhoto(s, rec); s.photo = undefined;
-  upsert(db.fields, rec); dirty(rec.id); save();
+  upsert(db.fields, rec); changed(rec, old?.teeOffAt); save();
   if (!stay) doneSave(s, rec.teeOffAt.slice(0, 10));
   return true;
 }
@@ -900,7 +911,7 @@ function liveCtx(){
   return {s, r, H, i, h: H[i]};
 }
 function setIdx(c, i){ if (c.s.roundId) c.s.h = i; else c.r.current = i; }
-function persist(c){ if (c.s.roundId){ recomputeField(c.r); dirty(c.r.id); save(); } else saveLive(); }
+function persist(c){ if (c.s.roundId){ recomputeField(c.r); changed(c.r); save(); } else saveLive(); }
 function lv(fn, top){ const c = liveCtx(); if (!c) return; fn(c); persist(c); render(); if (top) window.scrollTo(0, 0); }
 VIEWS.live = s => {
   const c = liveCtx();
@@ -989,7 +1000,7 @@ ACTIONS.lvFinish = async el => {
   const f = {id: r.id, mode: 'live', placeId: r.placeId, teeOffAt: r.teeOffAt, courseFront: r.courseFront, courseBack: r.courseBack, holeMode, holesPlayed, holeData,
     players: r.players, teeBox: r.teeBox, driverTee: r.driverTee, myStrokes: null, coursePar: null, fees: {}, weather: [], temp: null, caddie: '', caddieNote: '', memo: '', photo: false, createdAt: r.startedAt || new Date().toISOString()};
   recomputeField(f);
-  db.fields.push(f); db.needBackup = true; dirty(f.id); save(); live = null; saveLive();
+  db.fields.push(f); db.needBackup = true; changed(f); save(); live = null; saveLive();
   toast('라운딩을 기록장에 저장했어요');
   const root = stack[0]; root.v = 'home'; root.sel = f.teeOffAt.slice(0, 10); root.ym = root.sel.slice(0, 7); root.wk = mondayOf(root.sel);
   stack = [root]; go('report', {id: f.id, fresh: '1'});
@@ -1029,7 +1040,7 @@ VIEWS.hiddenNotes = s => {
 ACTIONS.toggleHidden = () => { const s = cur(); s.showHidden = !s.showHidden; render(); };
 function setNoteHidden(el, v){
   const p = byId(db.practices, el.dataset.p); const n = p?.notes.find(n => n.clubId === el.dataset.c); if (!n) return;
-  n.hidden = v; n.hiddenAt = v ? new Date().toISOString() : null; dirty(p.id); save();
+  n.hidden = v; n.hiddenAt = v ? new Date().toISOString() : null; changed(p); save();
 }
 ACTIONS.hideNote = async el => { if (!(await ask('이 느낌을 클럽별 목록에서 숨길까요?\n그날 연습 기록은 그대로 남아요.'))) return; setNoteHidden(el, true); toast('숨겼어요'); render(); };
 ACTIONS.unhideNote = el => { setNoteHidden(el, false); toast('되돌렸어요'); render(); };
@@ -1272,6 +1283,13 @@ VIEWS.backup = () => {
     ${row('구글 드라이브', gToken && gToken.exp > Date.now() ? '연결됨' : '백업할 때 로그인')}
     ${row('최근 백업', db.lastDriveBackupAt ? mmddhm(db.lastDriveBackupAt) : '아직 없음')}
     ${row('백업 상태', unsyncedText() ? `<b style="color:#c0392b">${unsyncedText()}</b>` : db.lastDriveBackupAt ? '모두 백업됨 ✓' : '-')}</div>
+  <h2 class="sec">구글 시트 (라잇웨잇 연결)</h2><div class="card">
+    ${row('시트 전송', sheetPending() ? `<b style="color:#c0392b">대기 ${db.sheetQ.ids.length || ''}${db.sheetQ.ids.length ? '건' : '중'}</b>` : db.lastSheetAt ? '모두 전송됨 ✓' : '-')}
+    ${row('최근 전송', db.lastSheetAt ? mmddhm(db.lastSheetAt) : '아직 없음')}
+    ${db.sheetIds && db.sheetIds[String(new Date().getFullYear())] ? `<a class="row" href="https://docs.google.com/spreadsheets/d/${db.sheetIds[String(new Date().getFullYear())]}" target="_blank" rel="noopener"><span class="k">올해 시트 열기</span><span class="v">그린노트_기록_${new Date().getFullYear()} ›</span></a>` : ''}
+    ${sheetPending() ? `<button class="btn primary" style="width:100%;margin-top:10px" data-a="sheetSend">지금 시트로 보내기</button>` : ''}
+    ${db.sheetErr ? `<div class="hint" style="color:#c0392b">${esc(db.sheetErr)}</div>` : ''}
+    <div class="hint">저장할 때 자동으로 보내요. 구글 로그인이 풀려 있으면 모아 두었다가, 다음에 백업하거나 보낼 때 한꺼번에 전송해요. 실시간 라운딩은 종료할 때 보내요.</div></div>
   <button class="btn primary big-save" data-a="driveBackup">지금 백업</button>
   <div class="savebar" style="margin-top:0"><button class="btn" data-a="driveRestore">구글 드라이브에서 불러오기</button></div>
   <div class="hint" style="margin:0 16px">누를 때만 구글에 로그인해서 내 드라이브의 '그린노트' 폴더에 올려요. 가장 최근 백업 1개만 남아요.</div>
@@ -1334,7 +1352,7 @@ ACTIONS.saveMaster = () => {
   }
   if (s.k === 'players'){ x.relation = o.relation || ''; x.memo = (o.memo || '').trim(); }
   if (!old) list.push(x);
-  dirty('m'); save(); toast('저장했어요'); back();
+  dirty('m'); sheetMarkAll(); setTimeout(sheetKick, 50); save(); toast('저장했어요'); back();
 };
 ACTIONS.delMaster = async () => {
   const s = cur(), m = MASTER[s.k], x = byId(m.list(), s.id); if (!x) return;
@@ -1343,7 +1361,7 @@ ACTIONS.delMaster = async () => {
   const key = {clubs:'clubs', places:'places', players:'players', gameTypes:'gameTypes'}[s.k];
   db[key] = db[key].filter(y => y.id !== x.id);
   if (s.k === 'places') db.teeHistory = db.teeHistory.filter(h => h.placeId !== x.id);
-  dirty('m'); save(); toast('삭제했어요'); back();
+  dirty('m'); sheetMarkAll(); setTimeout(sheetKick, 50); save(); toast('삭제했어요'); back();
 };
 ACTIONS.reorder = el => {
   const list = allSorted(MASTER[el.dataset.k].list()); list.forEach((x, i) => x.order = i);
@@ -1426,7 +1444,7 @@ function needToken(action){ if (gToken && gToken.exp > Date.now()) return false;
 async function gfetch(url, opt = {}){
   const r = await fetch(url, {...opt, headers: {...(opt.headers || {}), Authorization: 'Bearer ' + gToken.t}});
   if (r.status === 401){ gToken = null; try { sessionStorage.removeItem('gn.tok'); } catch(e){} throw new Error('auth'); }
-  if (!r.ok) throw new Error('drive ' + r.status);
+  if (!r.ok){ const e = new Error('drive ' + r.status); e.body = await r.text().catch(() => ''); throw e; }
   return r;
 }
 async function dList(q){
@@ -1485,7 +1503,7 @@ async function driveBackup(){
     const o = backupObj(); o.photoCount = local.length;
     await dUpload({name: 'greennote-backup.json', parents: [folder], appProperties: {gn: 'data', at: o.exportedAt}}, new Blob([JSON.stringify(o)], {type: 'application/json'}));
     for (const f of olds) await dDelete(f.id);
-    db.unsynced = []; save(); busyEnd(); render(); toast(`구글 드라이브에 백업했어요 (사진 ${local.length}장)`);
+    db.unsynced = []; save(); busy('구글 시트에 보내는 중…'); await sheetSync(true); busyEnd(); render(); toast(`구글 드라이브에 백업했어요 (사진 ${local.length}장)`);
   } catch(e){ driveFail(e); }
 }
 async function driveRestore(){
@@ -1518,11 +1536,76 @@ async function driveRestore(){
 ACTIONS.driveBackup = () => driveBackup();
 ACTIONS.driveRestore = () => driveRestore();
 ACTIONS.bkLater = () => { stack[0].bkClosed = true; render(); };
+/* ===== 연 단위 구글 시트 (라잇웨잇 연결용) ===== */
+const SAPI = 'https://sheets.googleapis.com/v4/spreadsheets';
+const SHEET_H1 = ['기록ID','유형','날짜','시작시각','장소','홀','타수','코스파','±스코어','게임종류','동반자','티높이cm','연습클럽','메모','수정시각','상태'];
+const SHEET_H2 = ['기록ID','날짜','장소','클럽','느낌','숨김'];
+const isoLocal = iso => { if (!iso) return ''; if (!/Z$|[+-]\d\d:\d\d$/.test(iso)) return iso.slice(0, 16).replace('T', ' '); const d = new Date(iso); return `${dstr(d)} ${pad(d.getHours())}:${pad(d.getMinutes())}`; };
+function sheetRows(y){
+  const holes = r => r.holeMode === '9' ? '9' : r.holeMode === 'partial' ? `중도${r.holesPlayed || ''}` : '18';
+  const sc = r => { const tp = toPar(r); return {par: tp != null && r.myStrokes != null ? r.myStrokes - tp : (r.coursePar ?? ''), pm: tp == null ? '' : tp > 0 ? '+' + tp : String(tp)}; };
+  const ppl = r => (r.players || []).map(p => playerName(p.playerId)).join(', ');
+  const rows = [];
+  db.practices.filter(r => r.date.startsWith(y)).forEach(r => rows.push({k: r.date, v: [r.id, '연습', r.date, '', placeName(r.placeId), '', '', '', '', '', '', r.driverTee ?? '', (r.notes || []).map(n => clubName(n.clubId)).join(', '), r.memo || '', isoLocal(r.updatedAt || r.createdAt), '정상']}));
+  db.screens.filter(r => r.startedAt.startsWith(y)).forEach(r => { const x = sc(r); rows.push({k: r.startedAt, v: [r.id, '스크린', r.startedAt.slice(0, 10), r.startedAt.slice(11, 16), placeName(r.placeId), holes(r), r.myStrokes ?? '', x.par, x.pm, gameName(r.gameTypeId), ppl(r), r.driverTee ?? '', '', r.memo || '', isoLocal(r.updatedAt || r.createdAt), '정상']}); });
+  db.fields.filter(r => r.teeOffAt.startsWith(y)).forEach(r => { const x = sc(r); rows.push({k: r.teeOffAt, v: [r.id, '라운딩', r.teeOffAt.slice(0, 10), r.teeOffAt.slice(11, 16), placeName(r.placeId), holes(r), r.myStrokes ?? '', x.par, x.pm, '', ppl(r), r.driverTee ?? '', '', r.memo || '', isoLocal(r.updatedAt || r.createdAt), '정상']}); });
+  (db.tombs || []).filter(t => t.date.startsWith(y)).forEach(t => rows.push({k: t.date + 'T' + (t.time || ''), v: [t.id, TYPE_LABEL[t.type] || '', t.date, t.time || '', t.place || '', '', '', '', '', '', '', '', '', '', isoLocal(t.at), '삭제']}));
+  rows.sort((a, b) => a.k.localeCompare(b.k));
+  const notes = [];
+  [...db.practices].filter(r => r.date.startsWith(y)).sort((a, b) => a.date.localeCompare(b.date)).forEach(r => (r.notes || []).forEach(n => notes.push([r.id, r.date, placeName(r.placeId), clubName(n.clubId), n.note || '', n.hidden ? 'Y' : 'N'])));
+  return [[SHEET_H1, ...rows.map(r => r.v)], [SHEET_H2, ...notes]];
+}
+async function sheetFile(folder, y){
+  const have = (await dList(qKind(folder, 'sheet'))).find(f => f.appProperties?.year === y);
+  if (have) return have.id;
+  const id = (await (await gfetch(DAPI + '?fields=id', {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({name: `그린노트_기록_${y}`, mimeType: 'application/vnd.google-apps.spreadsheet', parents: [folder], appProperties: {gn: 'sheet', year: y}})})).json()).id;
+  const meta = await (await gfetch(`${SAPI}/${id}?fields=sheets.properties.sheetId`)).json();
+  const first = meta.sheets?.[0]?.properties?.sheetId ?? 0;
+  await gfetch(`${SAPI}/${id}:batchUpdate`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({requests: [
+    {updateSheetProperties: {properties: {sheetId: first, title: '기록', gridProperties: {frozenRowCount: 1}}, fields: 'title,gridProperties.frozenRowCount'}},
+    {addSheet: {properties: {title: '연습노트', gridProperties: {frozenRowCount: 1}}}}]})});
+  return id;
+}
+let sheetBusy = false;
+async function sheetSync(quiet){
+  const q = db.sheetQ;
+  if (sheetBusy || !q || (!q.ids.length && !q.years.length)) return;
+  if (!gToken || gToken.exp <= Date.now() || !navigator.onLine) return;
+  sheetBusy = true;
+  const v0 = q.v, years = [...q.years];
+  try {
+    const folder = await dFolder(true);
+    db.sheetIds = db.sheetIds || {};
+    for (const y of years){
+      const id = await sheetFile(folder, y); db.sheetIds[y] = id;
+      const [a, b] = sheetRows(y);
+      await gfetch(`${SAPI}/${id}/values:batchClear`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({ranges: ["'기록'", "'연습노트'"]})});
+      await gfetch(`${SAPI}/${id}/values:batchUpdate`, {method: 'POST', headers: {'Content-Type': 'application/json'}, body: JSON.stringify({valueInputOption: 'RAW', data: [{range: "'기록'!A1", values: a}, {range: "'연습노트'!A1", values: b}]})});
+    }
+    if (db.sheetQ.v === v0) db.sheetQ = {ids: [], years: [], v: v0};
+    db.lastSheetAt = nowLocal(); db.sheetErr = ''; save();
+    if (!quiet) toast('구글 시트에 기록을 보냈어요');
+    if (db.sheetQ.ids.length || db.sheetQ.years.length) setTimeout(sheetKick, 200);
+  } catch(e){
+    db.sheetErr = /SERVICE_DISABLED|has not been used|is disabled/.test(e.body || '') ? 'Google Sheets API가 꺼져 있어요. 구글 클라우드에서 사용 설정해 주세요.' : e.message === 'auth' ? '' : '시트 전송에 실패했어요. 다음 로그인 때 다시 보내요.';
+    save(); if (!quiet && db.sheetErr) toast(db.sheetErr);
+  } finally {
+    sheetBusy = false;
+    const v = cur()?.v; if (['home','settings','backup'].includes(v) && !document.querySelector('#modal,#busy')) render();
+  }
+}
+function sheetKick(){ if (!live) sheetSync(true); }
+ACTIONS.sheetSend = async () => {
+  if (needToken('sheet')) return;
+  busy('구글 시트에 보내는 중…'); try { await sheetSync(false); } finally { busyEnd(); render(); }
+};
+window.addEventListener('online', () => setTimeout(sheetKick, 500));
+
 function backupDue(){
   if (live) return null;
   const has = db.practices.length + db.screens.length + db.fields.length > 0;
   if (!has) return null;
-  const u = unsyncedText(); if (u) return `${u} · 지금 백업해 두세요`;
+  const u = unsyncedText(), sp = sheetPending(); if (u || sp) return [u, sp ? `시트 전송 대기 ${db.sheetQ.ids.length || ''}${db.sheetQ.ids.length ? '건' : '중'}` : ''].filter(Boolean).join(' · ') + ' · 지금 백업해 두세요';
   if (db.needBackup) return '라운딩 기록을 구글 드라이브에 백업해 두세요';
   if (!db.lastDriveBackupAt) return '아직 구글 드라이브 백업이 없어요';
   const days = Math.floor((pd(todayStr()) - pd(db.lastDriveBackupAt)) / 864e5);
@@ -1537,7 +1620,9 @@ ACTIONS.openRec = el => go({practice:'practiceDetail', screen:'screenDetail', fi
 ACTIONS.delRec = async el => {
   const t = el.dataset.type; if (!(await ask(`이 ${TYPE_LABEL[t]} 기록을 삭제할까요? 되돌릴 수 없어요.`))) return;
   const key = {practice:'practices', screen:'screens', field:'fields'}[t];
-  db[key] = db[key].filter(x => x.id !== el.dataset.id); dirty(el.dataset.id); save();
+  const gone = byId(db[key], el.dataset.id);
+  if (gone){ const dt = recD(gone); (db.tombs = db.tombs || []).push({id: gone.id, type: t, date: dt.slice(0, 10), time: dt.slice(11, 16), place: placeName(gone.placeId), at: nowLocal()}); sheetMark(gone.id, dt); }
+  db[key] = db[key].filter(x => x.id !== el.dataset.id); dirty(el.dataset.id); save(); setTimeout(sheetKick, 50);
   try { await pDel(el.dataset.id); } catch(e){} dropThumb(el.dataset.id);
   toast('삭제했어요'); const did = el.dataset.id; stack.pop(); if (stack.length > 1 && cur().id === did) stack.pop(); render(); window.scrollTo(0, 0);
 };
@@ -1609,6 +1694,9 @@ if (pendingDrive){ stack = [{v:'settings'}, {v:'backup'}]; }
 render();
 if (pendingDrive === 'backup') driveBackup();
 else if (pendingDrive === 'restore') driveRestore();
+else if (pendingDrive === 'sheet') ACTIONS.sheetSend();
+if (!db.sheetInit){ db.sheetInit = true; sheetMarkAll(); save(); }
+setTimeout(sheetKick, 800);
 /* 앱 설치용: 인터넷 없이도 열리도록 화면 파일을 휴대폰에 저장 */
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost')){
   try { navigator.serviceWorker.register('sw.js').catch(() => {}); } catch(e){}
