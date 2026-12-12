@@ -62,7 +62,7 @@ input[type=date],input[type=datetime-local]{text-align:right}
 input[type=date]::-webkit-date-and-time-value,input[type=datetime-local]::-webkit-date-and-time-value{text-align:right}
 textarea{width:100%;resize:vertical;border:0;border-left:3px solid #b6d8b0;border-radius:0;padding:6px 10px;background:transparent;font-size:15.5px;outline:none;line-height:1.5;color:var(--ink)}
 textarea:focus{background:var(--soft)}
-.unit{position:relative}.unit input{padding-right:36px}.unit span{position:absolute;right:2px;top:50%;transform:translateY(-50%);color:var(--sub);font-size:14px;pointer-events:none}
+.unit{display:flex;align-items:center;gap:4px}.unit input{flex:1 1 auto}.unit span{flex:none;color:var(--sub);font-size:14px;pointer-events:none}
 .hint{font-size:12.5px;color:var(--sub);margin-top:4px}
 .hint.warn{color:#a66300}
 .chips{display:flex;flex-wrap:wrap;gap:6px}
@@ -274,7 +274,7 @@ table.holes td.miss{color:#c3c8c3}
 'use strict';
 /* ===== 기본 상수 ===== */
 const APP_NAME = '그린노트';
-const APP_VERSION = '4.0.0';
+const APP_VERSION = '4.0.1';
 const SCHEMA = 2;
 const KEY = 'golfLog.db.v1', LIVE_KEY = 'golfLog.live.v1';
 const PLACE_TYPES = {practice:'연습장', screen:'스크린', golf:'골프장'};
@@ -364,6 +364,14 @@ function migrate(d){
 }
 let db = (() => { const raw = lsGet(KEY); if (!raw) return defaultDB(); try { return migrate(JSON.parse(raw)); } catch(e){ return defaultDB(); } })();
 function save(){ lsSet(KEY, JSON.stringify(db)); }
+/* 마지막 드라이브 백업 뒤에 바뀐 것 (기록 id, 설정은 'm') */
+function dirty(k){ db.unsynced = db.unsynced || []; if (!db.unsynced.includes(k)) db.unsynced.push(k); }
+const unsyncedRecs = () => (db.unsynced || []).filter(k => k !== 'm').length;
+function unsyncedText(){
+  if (!db.lastDriveBackupAt || !(db.unsynced || []).length) return '';
+  const n = unsyncedRecs();
+  return n ? `백업 안 된 기록 ${n}건` : '백업 안 된 설정 변경 있음';
+}
 let live = (() => { const r = lsGet(LIVE_KEY); try { return r ? JSON.parse(r) : null; } catch(e){ return null; } })();
 function saveLive(){ if (live) lsSet(LIVE_KEY, JSON.stringify(live)); else lsDel(LIVE_KEY); }
 save();
@@ -689,7 +697,7 @@ ACTIONS.savePractice = async () => {
   await maybeUpdatePlaceTee(o.placeId, tee);
   const rec = {id: old?.id || uid(), date: o.date, placeId: o.placeId, driverTee: tee, notes, memo: (o.memo || '').trim(), photo: old?.photo || false, createdAt: old?.createdAt || new Date().toISOString()};
   await applyPhoto(s, rec);
-  upsert(db.practices, rec); save(); doneSave(s, rec.date);
+  upsert(db.practices, rec); dirty(rec.id); save(); doneSave(s, rec.date);
 };
 
 /* ===== 스크린 ===== */
@@ -735,7 +743,7 @@ ACTIONS.saveScreen = async () => {
   const rec = {id: old?.id || uid(), placeId: o.placeId, startedAt: o.startedAt, gameTypeId: o.gameTypeId, holeMode: hm, holesPlayed: hm === 'partial' ? num(o.holesPlayed) : null,
     clubSource: o.clubSource || null, players: readPlayers(o), myStrokes: my, coursePar: num(o.coursePar), course: (o.course || '').trim(), driverTee: tee, memo: (o.memo || '').trim(), photo: old?.photo || false, createdAt: old?.createdAt || new Date().toISOString()};
   await applyPhoto(s, rec);
-  upsert(db.screens, rec); save(); doneSave(s, rec.startedAt.slice(0, 10));
+  upsert(db.screens, rec); dirty(rec.id); save(); doneSave(s, rec.startedAt.slice(0, 10));
 };
 
 /* ===== 라운딩(결과 입력) ===== */
@@ -800,7 +808,7 @@ async function saveField(stay){
   if (!hasHoles){ rec.holeMode = o.holeMode || '18'; rec.holesPlayed = rec.holeMode === 'partial' ? num(o.holesPlayed) : null; rec.myStrokes = my; rec.coursePar = num(o.coursePar); }
   else recomputeField(rec);
   await applyPhoto(s, rec); s.photo = undefined;
-  upsert(db.fields, rec); save();
+  upsert(db.fields, rec); dirty(rec.id); save();
   if (!stay) doneSave(s, rec.teeOffAt.slice(0, 10));
   return true;
 }
@@ -892,7 +900,7 @@ function liveCtx(){
   return {s, r, H, i, h: H[i]};
 }
 function setIdx(c, i){ if (c.s.roundId) c.s.h = i; else c.r.current = i; }
-function persist(c){ if (c.s.roundId){ recomputeField(c.r); save(); } else saveLive(); }
+function persist(c){ if (c.s.roundId){ recomputeField(c.r); dirty(c.r.id); save(); } else saveLive(); }
 function lv(fn, top){ const c = liveCtx(); if (!c) return; fn(c); persist(c); render(); if (top) window.scrollTo(0, 0); }
 VIEWS.live = s => {
   const c = liveCtx();
@@ -981,7 +989,7 @@ ACTIONS.lvFinish = async el => {
   const f = {id: r.id, mode: 'live', placeId: r.placeId, teeOffAt: r.teeOffAt, courseFront: r.courseFront, courseBack: r.courseBack, holeMode, holesPlayed, holeData,
     players: r.players, teeBox: r.teeBox, driverTee: r.driverTee, myStrokes: null, coursePar: null, fees: {}, weather: [], temp: null, caddie: '', caddieNote: '', memo: '', photo: false, createdAt: r.startedAt || new Date().toISOString()};
   recomputeField(f);
-  db.fields.push(f); db.needBackup = true; save(); live = null; saveLive();
+  db.fields.push(f); db.needBackup = true; dirty(f.id); save(); live = null; saveLive();
   toast('라운딩을 기록장에 저장했어요');
   const root = stack[0]; root.v = 'home'; root.sel = f.teeOffAt.slice(0, 10); root.ym = root.sel.slice(0, 7); root.wk = mondayOf(root.sel);
   stack = [root]; go('report', {id: f.id, fresh: '1'});
@@ -1021,7 +1029,7 @@ VIEWS.hiddenNotes = s => {
 ACTIONS.toggleHidden = () => { const s = cur(); s.showHidden = !s.showHidden; render(); };
 function setNoteHidden(el, v){
   const p = byId(db.practices, el.dataset.p); const n = p?.notes.find(n => n.clubId === el.dataset.c); if (!n) return;
-  n.hidden = v; n.hiddenAt = v ? new Date().toISOString() : null; save();
+  n.hidden = v; n.hiddenAt = v ? new Date().toISOString() : null; dirty(p.id); save();
 }
 ACTIONS.hideNote = async el => { if (!(await ask('이 느낌을 클럽별 목록에서 숨길까요?\n그날 연습 기록은 그대로 남아요.'))) return; setNoteHidden(el, true); toast('숨겼어요'); render(); };
 ACTIONS.unhideNote = el => { setNoteHidden(el, false); toast('되돌렸어요'); render(); };
@@ -1255,14 +1263,15 @@ const MASTER = {
 VIEWS.settings = () => {
   const cnt = k => MASTER[k].list().filter(x => x.active !== false).length;
   return hdr('설정') + banner('clubhouse') + `<h2 class="sec">자주 쓰는 목록</h2><div class="card">${[['clubs','클럽 관리'],['places','장소 관리'],['players','동반자 관리'],['gameTypes','스크린 게임 종류']].map(([k, l]) => linkRow(l, `${cnt(k)}개`, `data-a="go" data-v="masterList" data-k="${k}"`)).join('')}</div>
-  <h2 class="sec">데이터</h2><div class="card">${linkRow('구글 드라이브 백업', db.lastDriveBackupAt ? mmddhm(db.lastDriveBackupAt) : '아직 없음', 'data-a="go" data-v="backup"')}${linkRow('이 기기 기록 지우기', '', 'data-a="go" data-v="backup"')}</div>
+  <h2 class="sec">데이터</h2><div class="card">${linkRow('구글 드라이브 백업', unsyncedText() ? `<b style="color:#c0392b">${unsyncedText()}</b>` : db.lastDriveBackupAt ? mmddhm(db.lastDriveBackupAt) : '아직 없음', 'data-a="go" data-v="backup"')}${linkRow('이 기기 기록 지우기', '', 'data-a="go" data-v="backup"')}</div>
   <div class="card note">${APP_NAME} ${APP_VERSION} · 데이터 형식 ${db.schema}</div>`;
 };
 VIEWS.backup = () => {
   const nPhotos = [...db.practices, ...db.screens, ...db.fields].filter(r => r.photo).length;
   return hdr('백업과 기기 기록') + banner('scorebook') + `<div class="card">
     ${row('구글 드라이브', gToken && gToken.exp > Date.now() ? '연결됨' : '백업할 때 로그인')}
-    ${row('최근 백업', db.lastDriveBackupAt ? mmddhm(db.lastDriveBackupAt) : '아직 없음')}</div>
+    ${row('최근 백업', db.lastDriveBackupAt ? mmddhm(db.lastDriveBackupAt) : '아직 없음')}
+    ${row('백업 상태', unsyncedText() ? `<b style="color:#c0392b">${unsyncedText()}</b>` : db.lastDriveBackupAt ? '모두 백업됨 ✓' : '-')}</div>
   <button class="btn primary big-save" data-a="driveBackup">지금 백업</button>
   <div class="savebar" style="margin-top:0"><button class="btn" data-a="driveRestore">구글 드라이브에서 불러오기</button></div>
   <div class="hint" style="margin:0 16px">누를 때만 구글에 로그인해서 내 드라이브의 '그린노트' 폴더에 올려요. 가장 최근 백업 1개만 남아요.</div>
@@ -1325,7 +1334,7 @@ ACTIONS.saveMaster = () => {
   }
   if (s.k === 'players'){ x.relation = o.relation || ''; x.memo = (o.memo || '').trim(); }
   if (!old) list.push(x);
-  save(); toast('저장했어요'); back();
+  dirty('m'); save(); toast('저장했어요'); back();
 };
 ACTIONS.delMaster = async () => {
   const s = cur(), m = MASTER[s.k], x = byId(m.list(), s.id); if (!x) return;
@@ -1334,14 +1343,14 @@ ACTIONS.delMaster = async () => {
   const key = {clubs:'clubs', places:'places', players:'players', gameTypes:'gameTypes'}[s.k];
   db[key] = db[key].filter(y => y.id !== x.id);
   if (s.k === 'places') db.teeHistory = db.teeHistory.filter(h => h.placeId !== x.id);
-  save(); toast('삭제했어요'); back();
+  dirty('m'); save(); toast('삭제했어요'); back();
 };
 ACTIONS.reorder = el => {
   const list = allSorted(MASTER[el.dataset.k].list()); list.forEach((x, i) => x.order = i);
   const i = list.findIndex(x => x.id === el.dataset.id), j = i + Number(el.dataset.d);
   if (j < 0 || j >= list.length) return;
   [list[i].order, list[j].order] = [list[j].order, list[i].order];
-  save(); render();
+  dirty('m'); save(); render();
 };
 CHANGES.placeType = el => { const row = $('#teeRow'); if (row) row.hidden = el.value === 'golf'; };
 
@@ -1476,7 +1485,7 @@ async function driveBackup(){
     const o = backupObj(); o.photoCount = local.length;
     await dUpload({name: 'greennote-backup.json', parents: [folder], appProperties: {gn: 'data', at: o.exportedAt}}, new Blob([JSON.stringify(o)], {type: 'application/json'}));
     for (const f of olds) await dDelete(f.id);
-    save(); busyEnd(); render(); toast(`구글 드라이브에 백업했어요 (사진 ${local.length}장)`);
+    db.unsynced = []; save(); busyEnd(); render(); toast(`구글 드라이브에 백업했어요 (사진 ${local.length}장)`);
   } catch(e){ driveFail(e); }
 }
 async function driveRestore(){
@@ -1502,7 +1511,7 @@ async function driveRestore(){
       busy(`사진 받는 중… ${++k}/${photos.length}`);
       try { const full = await (await dGet(f.id)).blob(); const thumb = await shrink(full, 360, 0.75); await pPut(f.appProperties.rid, {full, thumb, at: f.appProperties.at}); } catch(e){}
     }
-    db = migrate(o.db); save();
+    db = migrate(o.db); db.unsynced = []; save();
     busyEnd(); toast('구글 드라이브에서 불러왔어요'); setTab('home');
   } catch(e){ driveFail(e); }
 }
@@ -1513,6 +1522,7 @@ function backupDue(){
   if (live) return null;
   const has = db.practices.length + db.screens.length + db.fields.length > 0;
   if (!has) return null;
+  const u = unsyncedText(); if (u) return `${u} · 지금 백업해 두세요`;
   if (db.needBackup) return '라운딩 기록을 구글 드라이브에 백업해 두세요';
   if (!db.lastDriveBackupAt) return '아직 구글 드라이브 백업이 없어요';
   const days = Math.floor((pd(todayStr()) - pd(db.lastDriveBackupAt)) / 864e5);
@@ -1527,7 +1537,7 @@ ACTIONS.openRec = el => go({practice:'practiceDetail', screen:'screenDetail', fi
 ACTIONS.delRec = async el => {
   const t = el.dataset.type; if (!(await ask(`이 ${TYPE_LABEL[t]} 기록을 삭제할까요? 되돌릴 수 없어요.`))) return;
   const key = {practice:'practices', screen:'screens', field:'fields'}[t];
-  db[key] = db[key].filter(x => x.id !== el.dataset.id); save();
+  db[key] = db[key].filter(x => x.id !== el.dataset.id); dirty(el.dataset.id); save();
   try { await pDel(el.dataset.id); } catch(e){} dropThumb(el.dataset.id);
   toast('삭제했어요'); const did = el.dataset.id; stack.pop(); if (stack.length > 1 && cur().id === did) stack.pop(); render(); window.scrollTo(0, 0);
 };
