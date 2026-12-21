@@ -274,7 +274,7 @@ table.holes td.miss{color:#c3c8c3}
 'use strict';
 /* ===== 기본 상수 ===== */
 const APP_NAME = '그린노트';
-const APP_VERSION = '4.1.0';
+const APP_VERSION = '4.2.0';
 const SCHEMA = 2;
 const KEY = 'golfLog.db.v1', LIVE_KEY = 'golfLog.live.v1';
 const PLACE_TYPES = {practice:'연습장', screen:'스크린', golf:'골프장'};
@@ -1277,19 +1277,34 @@ VIEWS.settings = () => {
   <h2 class="sec">데이터</h2><div class="card">${linkRow('구글 드라이브 백업', unsyncedText() ? `<b style="color:#c0392b">${unsyncedText()}</b>` : db.lastDriveBackupAt ? mmddhm(db.lastDriveBackupAt) : '아직 없음', 'data-a="go" data-v="backup"')}${linkRow('이 기기 기록 지우기', '', 'data-a="go" data-v="backup"')}</div>
   <div class="card note">${APP_NAME} ${APP_VERSION} · 데이터 형식 ${db.schema}</div>`;
 };
-VIEWS.backup = () => {
+VIEWS.backup = s => {
   const nPhotos = [...db.practices, ...db.screens, ...db.fields].filter(r => r.photo).length;
   return hdr('백업과 기기 기록') + banner('scorebook') + `<div class="card">
     ${row('구글 드라이브', gToken && gToken.exp > Date.now() ? '연결됨' : '백업할 때 로그인')}
     ${row('최근 백업', db.lastDriveBackupAt ? mmddhm(db.lastDriveBackupAt) : '아직 없음')}
     ${row('백업 상태', unsyncedText() ? `<b style="color:#c0392b">${unsyncedText()}</b>` : db.lastDriveBackupAt ? '모두 백업됨 ✓' : '-')}</div>
   <h2 class="sec">구글 시트 (라잇웨잇 연결)</h2><div class="card">
+    ${row('전송 방식', gasOn() ? '저장할 때 바로 (Apps Script) ✓' : '로그인했을 때만')}
     ${row('시트 전송', sheetPending() ? `<b style="color:#c0392b">대기 ${db.sheetQ.ids.length || ''}${db.sheetQ.ids.length ? '건' : '중'}</b>` : db.lastSheetAt ? '모두 전송됨 ✓' : '-')}
     ${row('최근 전송', db.lastSheetAt ? mmddhm(db.lastSheetAt) : '아직 없음')}
     ${db.sheetIds && db.sheetIds[String(new Date().getFullYear())] ? `<a class="row" href="https://docs.google.com/spreadsheets/d/${db.sheetIds[String(new Date().getFullYear())]}" target="_blank" rel="noopener"><span class="k">올해 시트 열기</span><span class="v">그린노트_기록_${new Date().getFullYear()} ›</span></a>` : ''}
     ${sheetPending() ? `<button class="btn primary" style="width:100%;margin-top:10px" data-a="sheetSend">지금 시트로 보내기</button>` : ''}
     ${db.sheetErr ? `<div class="hint" style="color:#c0392b">${esc(db.sheetErr)}</div>` : ''}
-    <div class="hint">저장할 때 자동으로 보내요. 구글 로그인이 풀려 있으면 모아 두었다가, 다음에 백업하거나 보낼 때 한꺼번에 전송해요. 실시간 라운딩은 종료할 때 보내요.</div></div>
+    <div class="hint">${gasOn() ? '기록을 저장·수정·삭제하면 바로 시트로 보내요. 인터넷이 없으면 모아 두었다가 연결되면 보내요.' : '지금은 구글 로그인이 살아 있을 때(약 1시간)만 자동으로 보내요. 아래 Apps Script를 연결하면 로그인 없이 저장할 때마다 바로 보내요.'} 실시간 라운딩은 종료할 때 보내요.</div>
+    <details class="exp" ${gasOn() ? '' : 'open'}><summary>Apps Script 연결 (한 번만)</summary><div class="in">
+      <ol class="hint" style="padding-left:18px;margin:0 0 8px;line-height:1.7;color:var(--ink)">
+        <li>아래 <b>설치 코드 복사</b>를 누르세요.</li>
+        <li>PC나 휴대폰 브라우저에서 <b>script.google.com</b> → <b>새 프로젝트</b>를 열고, 원래 있던 코드를 지운 뒤 붙여넣고 저장하세요.</li>
+        <li>오른쪽 위 <b>배포 → 새 배포</b> → 유형 <b>웹 앱</b> 선택 → 실행 계정 <b>나</b>, 액세스 권한 <b>모든 사용자</b> → <b>배포</b>.</li>
+        <li>권한 확인 창에서 내 계정을 고르고 허용하세요. ('확인되지 않은 앱' 화면이 나오면 <b>고급 → 이동</b>)</li>
+        <li>나온 <b>웹 앱 URL</b>(…/exec)을 복사해서 아래 칸에 붙여넣으세요.</li>
+      </ol>
+      <button class="btn" style="width:100%" data-a="gasCopy">설치 코드 복사</button>
+      ${s.showCode ? `<textarea readonly rows="8" style="margin-top:8px;font-size:11px;font-family:monospace">${esc(gasCode())}</textarea>` : ''}
+      ${frow('배포 주소', `<input type="url" inputmode="url" data-change="gasUrl" value="${esc(db.gasUrl || '')}" placeholder="https://script.google.com/macros/s/…/exec">`)}
+      ${gasOn() ? `<button class="btn" style="width:100%;margin-top:8px" data-a="gasTest">연결 확인</button>` : ''}
+      <div class="hint">코드 안의 비밀 키가 있어야만 시트에 쓸 수 있어요. 코드를 다른 사람과 공유하지 마세요.</div>
+    </div></details></div>
   <button class="btn primary big-save" data-a="driveBackup">지금 백업</button>
   <div class="savebar" style="margin-top:0"><button class="btn" data-a="driveRestore">구글 드라이브에서 불러오기</button></div>
   <div class="hint" style="margin:0 16px">누를 때만 구글에 로그인해서 내 드라이브의 '그린노트' 폴더에 올려요. 가장 최근 백업 1개만 남아요.</div>
@@ -1566,11 +1581,57 @@ async function sheetFile(folder, y){
     {addSheet: {properties: {title: '연습노트', gridProperties: {frozenRowCount: 1}}}}]})});
   return id;
 }
-let sheetBusy = false;
+/* Apps Script 전송 창구: 로그인 없이 저장할 때마다 바로 보냄 */
+function gasKey(){ if (!db.gasKey){ db.gasKey = Array.from(crypto.getRandomValues(new Uint8Array(18)), b => 'abcdefghjkmnpqrstuvwxyz23456789'[b % 31]).join(''); save(); } return db.gasKey; }
+const gasOn = () => !!(db.gasUrl && /^https:\/\/script\.google\.com\/.+\/exec/.test(db.gasUrl));
+function gasCode(){ return [
+"// 그린노트 → 구글 시트 전송 창구 (그린노트 4.2)",
+"const KEY = '" + gasKey() + "';",
+"const TEXT_COLS = {'기록': [3, 4, 9, 15], '연습노트': [2]};",
+"function doPost(e) {",
+"  const out = o => ContentService.createTextOutput(JSON.stringify(o)).setMimeType(ContentService.MimeType.JSON);",
+"  try {",
+"    const d = JSON.parse(e.postData.contents);",
+"    if (d.key !== KEY) return out({ok: false, error: 'key'});",
+"    if (d.ping) return out({ok: true, ping: true});",
+"    const lock = LockService.getScriptLock(); lock.waitLock(20000);",
+"    try {",
+"      const name = '그린노트_기록_' + d.year;",
+"      let folder = null; const it = DriveApp.getFoldersByName('그린노트');",
+"      while (it.hasNext()) { const f = it.next(); if (!f.isTrashed()) { folder = f; break; } }",
+"      if (!folder) folder = DriveApp.createFolder('그린노트');",
+"      let ss = null; const fs = folder.getFilesByName(name);",
+"      while (fs.hasNext()) { const f = fs.next(); if (!f.isTrashed()) { ss = SpreadsheetApp.open(f); break; } }",
+"      if (!ss) { ss = SpreadsheetApp.create(name); ss.getSheets()[0].setName('기록'); DriveApp.getFileById(ss.getId()).moveTo(folder); }",
+"      write(ss, '기록', d.rec); write(ss, '연습노트', d.notes);",
+"      return out({ok: true, id: ss.getId()});",
+"    } finally { lock.releaseLock(); }",
+"  } catch (err) { return out({ok: false, error: String(err)}); }",
+"}",
+"function write(ss, name, rows) {",
+"  const sh = ss.getSheetByName(name) || ss.insertSheet(name);",
+"  sh.clearContents();",
+"  if (!rows || !rows.length) return;",
+"  (TEXT_COLS[name] || []).forEach(c => sh.getRange(1, c, Math.max(rows.length, 2), 1).setNumberFormat('@'));",
+"  sh.getRange(1, 1, rows.length, rows[0].length).setValues(rows);",
+"  sh.setFrozenRows(1);",
+"}"].join('\n'); }
+async function gasPost(body){
+  const r = await fetch(db.gasUrl, {method: 'POST', body: JSON.stringify({key: gasKey(), ...body}), redirect: 'follow'});
+  let j = null; try { j = await r.json(); } catch(e){}
+  if (!j) throw Object.assign(new Error('gas'), {body: '응답을 읽을 수 없어요'});
+  if (!j.ok) throw Object.assign(new Error('gas'), {body: j.error || ''});
+  return j;
+}
+const gasMsg = e => e.body === 'key' ? '비밀 키가 달라요. 설치 코드를 다시 복사해 붙여넣고 새 버전으로 배포해 주세요.'
+  : !navigator.onLine ? '인터넷이 연결되면 자동으로 다시 보내요.' : '시트 전송에 실패했어요. 잠시 뒤 자동으로 다시 보내요. (주소·배포 설정 확인)';
+let sheetBusy = false, gasRetry = null;
 async function sheetSync(quiet){
   const q = db.sheetQ;
   if (sheetBusy || !q || (!q.ids.length && !q.years.length)) return;
-  if (!gToken || gToken.exp <= Date.now() || !navigator.onLine) return;
+  if (!navigator.onLine) return;
+  if (gasOn()) return gasSync(quiet);
+  if (!gToken || gToken.exp <= Date.now()) return;
   sheetBusy = true;
   const v0 = q.v, years = [...q.years];
   try {
@@ -1594,9 +1655,42 @@ async function sheetSync(quiet){
     const v = cur()?.v; if (['home','settings','backup'].includes(v) && !document.querySelector('#modal,#busy')) render();
   }
 }
+async function gasSync(quiet){
+  const q = db.sheetQ; sheetBusy = true;
+  const v0 = q.v, years = [...q.years];
+  try {
+    db.sheetIds = db.sheetIds || {};
+    for (const y of years){ const [a, b] = sheetRows(y); const j = await gasPost({year: y, rec: a, notes: b}); if (j.id) db.sheetIds[y] = j.id; }
+    if (db.sheetQ.v === v0) db.sheetQ = {ids: [], years: [], v: v0};
+    db.lastSheetAt = nowLocal(); db.sheetErr = ''; save();
+    if (!quiet) toast('구글 시트에 기록을 보냈어요');
+    if (db.sheetQ.ids.length || db.sheetQ.years.length) setTimeout(sheetKick, 200);
+  } catch(e){
+    db.sheetErr = gasMsg(e); save(); if (!quiet) toast(db.sheetErr);
+    clearTimeout(gasRetry); gasRetry = setTimeout(sheetKick, 60000);
+  } finally {
+    sheetBusy = false;
+    const v = cur()?.v; if (['home','settings','backup'].includes(v) && !document.querySelector('#modal,#busy') && !(document.activeElement && /INPUT|TEXTAREA|SELECT/.test(document.activeElement.tagName))) render();
+  }
+}
 function sheetKick(){ if (!live) sheetSync(true); }
+ACTIONS.gasCopy = async () => { try { await navigator.clipboard.writeText(gasCode()); toast('설치 코드를 복사했어요'); } catch(e){ cur().showCode = true; render(); toast('아래 코드를 길게 눌러 전체 선택·복사해 주세요'); } };
+CHANGES.gasUrl = el => {
+  const v = el.value.trim();
+  if (v && !/^https:\/\/script\.google\.com\/.+\/exec/.test(v)){ toast("주소는 https://script.google.com/…/exec 형태예요"); return; }
+  const was = gasOn(); db.gasUrl = v; db.sheetErr = ''; save();
+  if (v && !was){ sheetMarkAll(); save(); }
+  render(); if (v) ACTIONS.gasTest();
+};
+ACTIONS.gasTest = async () => {
+  if (!gasOn()) return toast('먼저 배포 주소를 넣어 주세요');
+  busy('연결을 확인하는 중…');
+  try { await gasPost({ping: true}); busyEnd(); toast('연결됐어요. 이제 저장할 때마다 시트로 보내요'); db.sheetErr = ''; save(); await sheetSync(true); }
+  catch(e){ busyEnd(); db.sheetErr = gasMsg(e); save(); toast(db.sheetErr); }
+  render();
+};
 ACTIONS.sheetSend = async () => {
-  if (needToken('sheet')) return;
+  if (!gasOn() && needToken('sheet')) return;
   busy('구글 시트에 보내는 중…'); try { await sheetSync(false); } finally { busyEnd(); render(); }
 };
 window.addEventListener('online', () => setTimeout(sheetKick, 500));
